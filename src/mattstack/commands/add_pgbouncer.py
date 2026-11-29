@@ -16,7 +16,7 @@ import typer
 
 from mattstack.commands.add import _save_metadata, _update_root_files
 from mattstack.config import BackendFramework
-from mattstack.stack import load_stack
+from mattstack.stack import load_stack, unknown_framework_message
 from mattstack.utils.console import console, print_error, print_info, print_success, print_warning
 
 
@@ -36,6 +36,12 @@ def run_add_pgbouncer(project_path: Path, *, dry_run: bool, force: bool) -> None
         print_error(
             f"pgbouncer needs the django-ninja backend; this project uses {used}. "
             "PgBouncer routing is only supported for django-ninja."
+        )
+        raise typer.Exit(code=1)
+    unknown = stack.unknown_components()
+    if unknown:
+        print_error(
+            f"{unknown_framework_message(unknown)} pgbouncer needs it to regenerate root files."
         )
         raise typer.Exit(code=1)
 
