@@ -9,6 +9,7 @@ from mattstack.templates.compose_env import (
     ai_services,
     backend_build,
     backend_env,
+    db_credentials,
     db_service,
     depends_block,
     redis_service,
@@ -23,6 +24,7 @@ from mattstack.templates.frontend_runtime import (
     proxy_target_env_var,
     service_origin,
 )
+from mattstack.templates.pgbouncer_service import pgbouncer_service
 from mattstack.templates.realtime_compose import centrifugo_service
 
 
@@ -35,6 +37,8 @@ def generate_docker_compose(config: ProjectConfig) -> str:
     if config.has_backend:
         header = render_anchor(backend_env(config, production=False)) + "\n\n"
         services.append(db_service(config, production=False))
+        if config.use_pgbouncer:
+            services.append(pgbouncer_service(config))
         volumes.append("  postgres_data:")
 
         if config.use_redis:
@@ -81,8 +85,24 @@ def _migrate_service(config: ProjectConfig) -> str:
     command: {_migrate_command(config)}
     volumes:
 {volumes}
-{service_environment({})}
+{service_environment(_migrate_env(config))}
 {depends_block(config)}"""
+
+
+def _migrate_env(config: ProjectConfig) -> dict[str, str]:
+    """Keep migrations on the direct database; transaction pooling breaks them.
+
+    Migrations run multi-statement DDL, ``SET``, and advisory locks that need
+    one session, so they bypass the pool even when app services use it.
+    """
+    if not config.use_pgbouncer:
+        return {}
+    name, user, password = db_credentials(config, production=False)
+    scheme = "postgresql+asyncpg" if config.is_fastapi_backend else "postgres"
+    return {
+        "DB_HOST": "db",
+        "DATABASE_URL": f"{scheme}://{user}:{password}@db:5432/{name}",
+    }
 
 
 def _migrate_command(config: ProjectConfig) -> str:
@@ -122,7 +142,7 @@ def _api_dev_service(config: ProjectConfig) -> str:
     volumes:
 {volumes}
 {service_environment(extra)}
-{depends_block(config, migrate=True)}"""
+{depends_block(config, migrate=True, pgbouncer=config.use_pgbouncer)}"""
 
 
 def _task_service(config: ProjectConfig, process: TaskProcess) -> str:
@@ -134,7 +154,7 @@ def _task_service(config: ProjectConfig, process: TaskProcess) -> str:
     volumes:
       - ./backend:/app
 {service_environment({})}
-{depends_block(config, migrate=True)}
+{depends_block(config, migrate=True, pgbouncer=config.use_pgbouncer)}
     profiles:
       - {task_profile(config)}"""
 

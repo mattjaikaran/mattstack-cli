@@ -266,7 +266,13 @@ def run_add(
     dry_run: bool = False,
     force: bool = False,
 ) -> None:
-    """Add a new component (frontend, backend, ios) to an existing project."""
+    """Add a new component (frontend, backend, ios) or the pgbouncer pool."""
+    if component == "pgbouncer":
+        from mattstack.commands.add_pgbouncer import run_add_pgbouncer
+
+        run_add_pgbouncer(project_path, dry_run=dry_run, force=force)
+        return
+
     if component not in VALID_COMPONENTS:
         print_error(
             f"Invalid component: '{component}'. Must be one of: {', '.join(VALID_COMPONENTS)}"

@@ -170,6 +170,8 @@ class ProjectConfig:
     ai_store: AiStore = AiStore.NONE
     graph_store: GraphStore = GraphStore.CTE
     use_redis: bool = True
+    # Opt-in PgBouncer transaction pool in front of the database (django-ninja only).
+    use_pgbouncer: bool = False
     deployment: DeploymentTarget = DeploymentTarget.DOCKER
     init_git: bool = True
     author_name: str = ""
