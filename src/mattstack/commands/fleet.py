@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any
@@ -10,10 +11,11 @@ from typing import Annotated, Any
 import typer
 from rich.markup import escape
 
+from mattstack.fleet.issue import IssueOutcome, run_issue, select_repos
 from mattstack.fleet.registry import FleetRepo, clone_path, fleet_repos
 from mattstack.fleet.rules import RULES, RuleOutcome, TreeSnapshot
 from mattstack.fleet.status import RepoStatus, collect_status, run_git
-from mattstack.utils.console import console, create_table
+from mattstack.utils.console import console, create_table, print_error
 
 fleet_app = typer.Typer(
     name="fleet",
@@ -28,6 +30,13 @@ def _default_root() -> Path:
 
 def _cell(value: object) -> str:
     return "n/a" if value is None else str(value)
+
+
+def _issue_line(outcome: IssueOutcome) -> str:
+    parts = [outcome.status, outcome.repo.slug]
+    if outcome.detail:
+        parts.append(outcome.detail)
+    return "  ".join(parts)
 
 
 def _row(status: RepoStatus) -> dict[str, Any]:
@@ -187,4 +196,56 @@ def check_repos(
         console.print(table)
         _print_details(results)
     if failed:
+        raise typer.Exit(code=1)
+
+
+@fleet_app.command("issue")
+def issue(
+    title: Annotated[
+        str, typer.Option("--title", help="Issue title; an exact match counts as a duplicate.")
+    ],
+    body_file: Annotated[
+        Path,
+        typer.Option(
+            "--body-file",
+            help="Markdown file used verbatim as the issue body.",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+        ),
+    ],
+    repos: Annotated[
+        str, typer.Option("--repos", help="Glob matched against the fleet repo names.")
+    ],
+    labels: Annotated[
+        list[str] | None, typer.Option("--label", help="Label to add; repeat for several.")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the create argv without creating anything.")
+    ] = False,
+) -> None:
+    """Open one issue per matching repo, skipping the repos that already have it open."""
+    if not title.strip() or "\n" in title or "\r" in title:
+        print_error("--title must be non-empty and on one line")
+        raise typer.Exit(code=2)
+    selected = select_repos(repos)
+    if not selected:
+        print_error(f"No fleet repo matches: {repos}")
+        raise typer.Exit(code=2)
+    if shutil.which("gh") is None:
+        print_error("gh CLI not found: gh")
+        raise typer.Exit(code=1)
+
+    outcomes = [run_issue(repo, title, body_file, labels, dry_run=dry_run) for repo in selected]
+    counts = {"created": 0, "skipped": 0, "would-create": 0, "error": 0}
+    for outcome in outcomes:
+        counts[outcome.status] += 1
+        if outcome.status == "would-create":
+            console.print(f"would-create  {escape(outcome.repo.slug)}", soft_wrap=True)
+            console.print(f"  {escape(outcome.detail)}", soft_wrap=True)
+        else:
+            console.print(escape(_issue_line(outcome)), soft_wrap=True)
+    summary = ", ".join(f"{counts[status]} {status}" for status in counts)
+    console.print(escape(f"Summary: {summary}"), soft_wrap=True)
+    if counts["error"]:
         raise typer.Exit(code=1)

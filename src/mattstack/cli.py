@@ -54,15 +54,8 @@ LAZY_GROUPS: dict[str, LazyGroupSpec] = {
     "todo": LazyGroupSpec(
         "mattstack.commands.todo", "todo_app", "Task SSOT: archive checked items, sync to board."
     ),
-<<<<<<< HEAD
     "rules": LazyGroupSpec("mattstack.commands.rules", "rules_app", "Generate AI agent files."),
-||||||| parent of 3499814 (feat: Fleet list shows each boilerplate's local)
-    "rules": LazyGroupSpec("mattstack.commands.rules", "rules_app", "Generate AI agent files."),
-=======
-    "rules": LazyGroupSpec(
-        "mattstack.commands.rules", "rules_app", "Generate AI agent files and harness adapters."
-    ),
->>>>>>> 3499814 (feat: Fleet list shows each boilerplate's local)
+
     "fleet": LazyGroupSpec(
         "mattstack.commands.fleet",
         "fleet_app",
