@@ -11,6 +11,7 @@ from typing import Annotated
 
 import typer
 
+from mattstack.commands.db_doctor import run_doctor
 from mattstack.commands.db_target import inspect_target
 from mattstack.config import BackendFramework
 from mattstack.project import EnvFileError, ResolvedProject, compose_services, resolve_project
@@ -296,6 +297,24 @@ def reset(
     print_success("Database reset complete")
     if seed_file is not None:
         _run_seed(project, seed_file)
+
+
+@db_app.command()
+def doctor(
+    dsn: Annotated[
+        str,
+        typer.Option(
+            "--dsn",
+            help="PostgreSQL DSN: postgresql://user:password@host:port/database",
+        ),
+    ],
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit JSON instead of a table"),
+    ] = False,
+) -> None:
+    """Run read-only health checks against a PostgreSQL database."""
+    raise typer.Exit(code=run_doctor(dsn, json_output=json_output))
 
 
 def _docker_psql_command(project: ResolvedProject) -> list[str] | None:
