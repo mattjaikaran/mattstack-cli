@@ -22,6 +22,8 @@ class AuditType(StrEnum):
     DEPENDENCIES = "dependencies"
     VULNERABILITIES = "vulnerabilities"
     MIGRATIONS = "migrations"
+    SCALE = "scale"
+
 
 
 @dataclass
