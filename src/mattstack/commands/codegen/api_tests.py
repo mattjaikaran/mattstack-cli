@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mattstack.commands.codegen.backend_layout import DJANGO_MATT, BackendLayout
+from mattstack.commands.codegen.backend_layout import DJANGO_MATT, NINJA_EXTRA, BackendLayout
 from mattstack.commands.codegen.django_api import KEY_BITS, resource_path
 from mattstack.commands.codegen.fields import INT32_MAX, FieldSpec, to_snake, ts_key
 from mattstack.commands.codegen.py_lines import bracketed, from_import, py_literal
@@ -21,6 +21,14 @@ SAMPLE_VALUES: dict[str, object] = {
 }
 JSON = 'content_type="application/json"'
 BODY = " " * 8
+# Measured baselines for one list request over three rows, keyed by
+# (framework, ninja_jwt): ninja_jwt is whether the generated tests log in with
+# tokens, which is never true for django-matt. Only variants a preset scaffolds
+# are measured; an unknown variant gets no guard rather than a guessed bound.
+_LIST_QUERY_BUDGET: dict[tuple[str, bool], int] = {
+    (NINJA_EXTRA, True): 2,
+    (DJANGO_MATT, False): 2,
+}
 LOGIN_HELPER = [
     "def _login(tag: str) -> tuple[Any, dict[str, str]]:",
     '    """Create a user; return it with its JWT Authorization header."""',
@@ -58,6 +66,28 @@ def _payload(values: dict[str, object]) -> list[str]:
 
 def _test(name: str) -> list[str]:
     return ["", *bracketed("    ", f"def {name}", ["self"], " -> None:")]
+
+
+def _query_count_test(
+    name: str, plural: str, fields: list[FieldSpec], base: str, budget: int
+) -> list[str]:
+    """Fail when one list request makes more queries than the measured baseline."""
+    creates = [
+        bracketed(
+            BODY,
+            f"{name}.objects.create",
+            [f"{f.name}={py_literal(_sample(f))}" for f in fields],
+        )
+        for _ in range(3)
+    ]
+    return [
+        *_test(f"test_list_{plural}_query_count"),
+        *(line for block in creates for line in block),
+        f"{BODY}with CaptureQueriesContext(connection) as ctx:",
+        f'{BODY}    response = self.client.get("{base}")',
+        f"{BODY}self.assertEqual(response.status_code, 200)",
+        f"{BODY}self.assertLessEqual(len(ctx.captured_queries), {budget})",
+    ]
 
 
 def _write_tests(name: str, fields: list[FieldSpec], base: str, read: list[str]) -> list[str]:
@@ -160,18 +190,22 @@ def render_api_tests(
     ninja_jwt = layout.has_jwt and ninja
     writes = ninja_jwt or not layout.has_jwt
     owned = policy.owned
+    budget = _LIST_QUERY_BUDGET.get((layout.framework, ninja_jwt))
+    guard = budget is not None and not owned and not any(f.is_fk for f in fields)
     read = ["**self.auth"] if owned else []
     transitions = writes and ninja and not any(f.is_fk for f in fields)
     stdlib = ["import json"] if writes else []
     stdlib += ["from typing import Any"] if ninja_jwt else []
     third_party = [
         *(["from django.contrib.auth import get_user_model"] if ninja_jwt else []),
+        *(["from django.db import connection"] if guard else []),
         "from django.test import TestCase",
+        *(["from django.test.utils import CaptureQueriesContext"] if guard else []),
         *(["from ninja_jwt.tokens import RefreshToken"] if ninja_jwt else []),
     ]
     imports = [*stdlib, *([""] if stdlib else []), *third_party]
     reads_rows = any(f.is_fk for f in fields) or (transitions and (owned or policy.soft_delete))
-    if writes and reads_rows:
+    if (writes and reads_rows) or guard:
         imports += ["", *from_import(f"{layout.app_module}.models.{snake}", [name])]
     body: list[str] = []
     if ninja_jwt:
@@ -196,6 +230,10 @@ def render_api_tests(
             *_call("response", "get", f'"{base}"', *read),
             f"{BODY}assert response.status_code == 200",
             f'{BODY}assert set(response.json()) >= {{"count", "results"}}',
+        ]
+        if guard and budget is not None:
+            body += _query_count_test(name, plural, fields, base, budget)
+        body += [
             *_test(f"test_get_missing_{snake}_returns_404"),
             *_call("response", "get", f'"{base}{missing}"', *read),
             f"{BODY}assert response.status_code == 404",
