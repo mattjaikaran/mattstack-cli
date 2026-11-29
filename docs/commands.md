@@ -784,25 +784,22 @@ it never starts a server.
 Generate the root agent files that describe the project's stack.
 
 ```bash
-mattstack rules             # AGENTS.md, .cursorrules
+mattstack rules             # AGENTS.md
 mattstack rules --gsd       # Also .planning/ project files
-mattstack rules sync        # Adapters from .omp/ and .context/
 ```
 
 `AGENTS.md` holds the global rules and lists each nested `AGENTS.md` that
-exists, such as `backend/AGENTS.md`; the nearest file wins. `.cursorrules`
-points at the root `AGENTS.md`. `.mcp.json` appears only when every component
-declares the same server. Existing files stay unchanged unless you pass
-`--force`. `rules sync` updates harness adapters without replacing the
-component's own rules. Both accept `--dry-run`.
+exists, such as `backend/AGENTS.md`; the nearest file wins. `.mcp.json`
+appears only when every component declares the same server. Existing files
+stay unchanged unless you pass `--force`.
 
 ### `mattstack context`
 
-Print project context as Markdown, JSON, or Claude format.
+Print project context as Markdown or JSON.
 
 ```bash
 mattstack context full . --format json
-mattstack context stack . --format claude
+mattstack context stack . --format json
 mattstack context routes . --output routes.md
 ```
 

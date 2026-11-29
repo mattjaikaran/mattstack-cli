@@ -17,7 +17,7 @@ from mattstack.commands.context_builders import (
     detect_env_vars,
     detect_just_recipes,
 )
-from mattstack.commands.context_format import format_context_claude, format_context_markdown
+from mattstack.commands.context_format import format_context_markdown
 from mattstack.config import BackendFramework, FrontendFramework
 
 
@@ -46,7 +46,7 @@ def _make_fullstack(path: Path) -> Path:
         "DATABASE_URL=postgres://localhost/db\nSECRET_KEY=changeme\n"
     )
     (path / "docker-compose.yml").write_text("version: '3'\n")
-    (path / "CLAUDE.md").write_text("# test\n")
+    (path / "AGENTS.md").write_text("# test\n")
     return path
 
 
@@ -58,7 +58,7 @@ class TestDetectComponents:
         assert comps["frontend"] is True
         assert comps["docker"] is True
         assert comps["justfile"] is True
-        assert comps["claude_md"] is True
+        assert comps["agents_md"] is True
 
     def test_empty(self, tmp_path: Path) -> None:
         comps = build_stack_context(tmp_path)["components"]
@@ -224,29 +224,6 @@ class TestMachineReadableStdout:
         assert result.exit_code == 2
         assert result.stdout == ""
         assert "yaml" in result.stderr
-
-    def test_claude_xml_escapes_attribute_values(self) -> None:
-        import xml.etree.ElementTree as ET
-
-        ctx = {
-            "project_name": 'a"b&c',
-            "project_path": "/tmp/<x>",
-            "components": {},
-            "interfaces": [
-                {
-                    "name": "Lookup",
-                    "extends": None,
-                    "fields": [
-                        {"name": "items", "type": "Record<string, Item[]>", "optional": False}
-                    ],
-                }
-            ],
-        }
-        root = ET.fromstring(format_context_claude(ctx))
-        assert root.find("project").get("name") == 'a"b&c'  # type: ignore[union-attr]
-        field = root.find("types/interface/field")
-        assert field is not None
-        assert field.get("type") == "Record<string, Item[]>"
 
 
 CLEAR_SCREEN = "\033[2J\033[H"

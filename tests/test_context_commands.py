@@ -17,7 +17,6 @@ from mattstack.commands.context_builders import (
 )
 from mattstack.commands.context_format import (
     estimate_tokens,
-    format_context_claude,
     format_context_markdown,
 )
 from mattstack.parsers.django_models import parse_models_file
@@ -277,54 +276,6 @@ def test_build_types_context_finds_interfaces(tmp_path: Path) -> None:
 # ── formatters ────────────────────────────────────────────────────────────────
 
 
-def test_format_context_claude_wraps_in_context_tag() -> None:
-    ctx = {"project_name": "myapp", "project_path": "/tmp/myapp", "components": {}}
-    output = format_context_claude(ctx)
-    assert output.startswith("<context>")
-    assert output.strip().endswith("</context>")
-
-
-def test_format_context_claude_includes_models() -> None:
-    ctx = {
-        "project_name": "myapp",
-        "project_path": "/tmp",
-        "components": {},
-        "models": [
-            {"name": "Product", "app": "catalog", "inherits": "AbstractBaseModel", "fields": []}
-        ],
-    }
-    output = format_context_claude(ctx)
-    assert "<models>" in output
-    assert 'name="Product"' in output
-
-
-def test_format_context_claude_includes_routes() -> None:
-    ctx = {
-        "project_name": "myapp",
-        "project_path": "/tmp",
-        "components": {},
-        "routes": [
-            {
-                "controller": "ProductController",
-                "prefix": "/products",
-                "tag": "Products",
-                "endpoints": [
-                    {
-                        "method": "GET",
-                        "path": "/",
-                        "handler": "list_products",
-                        "response": None,
-                        "auth": False,
-                    }
-                ],
-            }
-        ],
-    }
-    output = format_context_claude(ctx)
-    assert "<routes>" in output
-    assert 'name="ProductController"' in output
-
-
 def test_format_context_markdown_models_section() -> None:
     ctx = {
         "project_name": "myapp",
@@ -415,12 +366,6 @@ def test_cli_context_full_json_format(tmp_path: Path) -> None:
     assert result.exit_code == 0
     # Output should contain valid JSON prefix
     assert "{" in result.output
-
-
-def test_cli_context_full_claude_format(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["context", "full", str(tmp_path), "--format", "claude"])
-    assert result.exit_code == 0
-    assert "<context>" in result.output
 
 
 def test_cli_context_full_includes_token_count(tmp_path: Path) -> None:
