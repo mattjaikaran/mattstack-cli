@@ -37,6 +37,7 @@ TOP_LEVEL_CORE = {
     "config_file",
     "stack_detection",
     "stack",
+    "fleet",
 }
 
 # Root CLI modules belong to the CLI layer.
