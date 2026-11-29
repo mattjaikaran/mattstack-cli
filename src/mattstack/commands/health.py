@@ -4,15 +4,23 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import httpx
 import typer
+import yaml
 from rich.markup import escape
 
-from mattstack.project import EnvFileError, ResolvedProject, compose_services, resolve_project
+from mattstack.project import (
+    COMPOSE_FILENAMES,
+    EnvFileError,
+    ResolvedProject,
+    compose_services,
+    project_environment,
+    resolve_project,
+)
 from mattstack.utils.console import console, create_table, print_error, write_raw
 from mattstack.utils.docker import compose_ps, docker_unavailable_reason
 from mattstack.utils.process import port_in_use
@@ -26,9 +34,36 @@ HTTP_TIMEOUT = 5
 @dataclass
 class Check:
     service: str
-    status: str  # "UP" or "DOWN"
+    status: str  # "UP", "DOWN", or "SKIP"
     detail: str
     ms: float
+
+
+def compose_service_profiles(root: Path) -> dict[str, frozenset[str]]:
+    """Return each compose service's profiles; empty when absent or invalid."""
+    for name in COMPOSE_FILENAMES:
+        path = root / name
+        if not path.is_file():
+            continue
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, yaml.YAMLError):
+            return {}
+        services = data.get("services") if isinstance(data, dict) else None
+        if not isinstance(services, dict):
+            return {}
+        return {
+            str(key): frozenset(str(p) for p in svc.get("profiles") or ())
+            for key, svc in services.items()
+            if isinstance(svc, dict)
+        }
+    return {}
+
+
+def active_compose_profiles(env: Mapping[str, str]) -> frozenset[str]:
+    """Return the profiles named in ``COMPOSE_PROFILES``, without blanks."""
+    raw = env.get("COMPOSE_PROFILES", "")
+    return frozenset(part.strip() for part in raw.split(",") if part.strip())
 
 
 def _check_port(port: int) -> tuple[str, str]:
@@ -126,6 +161,51 @@ def _has_frontend(project: ResolvedProject) -> bool:
     return has_manifest and project.frontend_dir != project.backend_dir
 
 
+def _optional_checks(
+    project: ResolvedProject,
+    defined: set[str],
+    profiles: dict[str, frozenset[str]],
+    active: frozenset[str],
+    live: bool,
+) -> list[Check]:
+    """Report Qdrant and Neo4j, skipping a service whose profile is off."""
+    targets = (
+        ("qdrant", "Qdrant", project.qdrant_port, live),
+        ("neo4j", "Neo4j", project.neo4j_http_port, live),
+        ("neo4j", "Neo4j Bolt", project.neo4j_bolt_port, False),
+    )
+    checks: list[Check] = []
+    for service, label, port, use_http in targets:
+        if service not in defined:
+            continue
+        names = profiles.get(service) or frozenset()
+        t0 = time.perf_counter()
+        if use_http:
+            url = f"http://127.0.0.1:{port}/"
+            status, error = _http_status(url)
+            reachable = status == 200
+            detail = f"HTTP {status}" if status is not None else f"{url}: {error}"
+        else:
+            reachable = port_in_use(port)
+            detail = (
+                f"Listening on port {port}" if reachable else f"Nothing listening on port {port}"
+            )
+        if reachable:
+            checks.append(Check(label, "UP", detail, _ms(t0)))
+        elif not names:
+            checks.append(Check(label, "DOWN", detail, _ms(t0)))
+        elif names & active:
+            checks.append(Check(label, "DOWN", f"{detail}; not running", _ms(t0)))
+        else:
+            name = sorted(names)[0]
+            detail = (
+                f"not started; profile {name} is off "
+                f"(start with COMPOSE_PROFILES={name} or docker compose --profile {name} up)"
+            )
+            checks.append(Check(label, "SKIP", detail, _ms(t0)))
+    return checks
+
+
 def collect_health(project: ResolvedProject, live: bool = False) -> list[Check]:
     """Run the checks that apply to this project's services and ports."""
     defined = compose_services(project.root)
@@ -137,6 +217,9 @@ def collect_health(project: ResolvedProject, live: bool = False) -> list[Check]:
         checks.append(_timed("PostgreSQL", lambda: _check_port(project.db_port)))
     if "redis" in defined:
         checks.append(_timed("Redis", lambda: _check_port(project.redis_port)))
+    profiles = compose_service_profiles(project.root)
+    active = active_compose_profiles(project_environment(project.root))
+    checks += _optional_checks(project, defined, profiles, active, live)
     if _has_backend(project):
         backend_fn = (
             (lambda: _check_backend_live(project))
@@ -177,7 +260,7 @@ def run_health(
         console.print()
     checks = collect_health(project, live=live)
     elapsed = time.perf_counter() - start
-    healthy = bool(checks) and all(c.status == "UP" for c in checks)
+    healthy = bool(checks) and all(c.status in ("UP", "SKIP") for c in checks)
 
     if json_output:
         payload = {
@@ -192,7 +275,7 @@ def run_health(
     else:
         table = create_table("Health Check", ["Service", "Status", "Details", "Time"])
         for c in checks:
-            color = "green" if c.status == "UP" else "red"
+            color = {"UP": "green", "SKIP": "yellow"}.get(c.status, "red")
             status_fmt = f"[{color}]{c.status}[/{color}]"
             table.add_row(c.service, status_fmt, escape(c.detail), f"{c.ms:.0f}ms")
         console.print(table)
