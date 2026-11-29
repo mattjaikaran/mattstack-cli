@@ -209,9 +209,12 @@ def backend_env(config: ProjectConfig, *, production: bool) -> dict[str, str]:
         return env
 
     scheme = "postgresql+asyncpg" if config.is_fastapi_backend else "postgres"
+    # The pooled host is a development service: docker-compose.prod.yml does
+    # not render pgbouncer, so production keeps the direct database host.
+    db_host = "pgbouncer" if config.use_pgbouncer and not production else "db"
     env = {
         "DEBUG": "false" if production else "true",
-        "DATABASE_URL": f"{scheme}://{user}:{password}@db:5432/{name}",
+        "DATABASE_URL": f"{scheme}://{user}:{password}@{db_host}:5432/{name}",
         "SECRET_KEY": secret(
             "SECRET_KEY",
             "change-me-dev-secret-key-at-least-32-characters"
@@ -247,10 +250,13 @@ def backend_env(config: ProjectConfig, *, production: bool) -> dict[str, str]:
                 "DB_NAME": name,
                 "DB_USER": user,
                 "DB_PASSWORD": password,
-                "DB_HOST": "db",
+                "DB_HOST": db_host,
                 "DB_PORT": "5432",
             }
         )
+        if config.use_pgbouncer and not production:
+            # PgBouncer already pools, so the app must not hold its own pool.
+            env["DB_POOL_ENABLED"] = "false"
         if not production:
             # Root .env values win over the defaults, so editing them changes
             # the containers. api-dev appends its service host separately.
@@ -324,13 +330,16 @@ def service_environment(extra: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def depends_block(config: ProjectConfig, *, migrate: bool = False) -> str:
+def depends_block(config: ProjectConfig, *, migrate: bool = False, pgbouncer: bool = False) -> str:
     """Render ``depends_on``; dev app services wait for the one-shot migration.
 
     ``migrate`` is off by default because production services use the image
     entrypoint's ``migrate`` mode instead of a separate Compose service.
+    ``pgbouncer`` adds the pool for app services that route through it.
     """
     deps = ["db", "redis"] if config.use_redis else ["db"]
+    if pgbouncer:
+        deps.append("pgbouncer")
     lines = ["    depends_on:"]
     for dep in deps:
         lines.extend([f"      {dep}:", "        condition: service_healthy"])
