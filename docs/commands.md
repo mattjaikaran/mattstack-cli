@@ -913,6 +913,36 @@ violation prints as `<repo>: <rule-id>: <violation>` and each note as
 
 `failed` counts the FAIL results across all repos.
 
+### `mattstack fleet issue`
+
+`mattstack fleet issue` opens one issue in each fleet repo whose name matches
+a glob, unless that repo already has an open issue with exactly the same
+title.
+
+```bash
+mattstack fleet issue --title "Bump Python to 3.13" --body-file notes.md --repos 'django-*'
+mattstack fleet issue --title "Bump Python to 3.13" --body-file notes.md \
+  --repos 'react-*' --label fleet --label chore --dry-run
+```
+
+`--repos` is a shell glob matched against the repo name only, not the registry
+key: `django-matt-*` selects `django-matt-starter` and `django-matt-b2b`.
+`--label` is repeatable, and `--body-file` is used verbatim. There is no
+template rendering, no automatic `fleet` label and no tracking-issue link,
+unlike the roadmap.
+
+The duplicate check runs `gh issue list --search 'in:title "<title>"'` per repo
+and then compares titles exactly, because GitHub search is keyword-based; a
+search hit with a different title does not count. `--dry-run` still performs
+the read-only list call, prints the `gh issue create` argv it would run, and
+creates nothing.
+
+Output is one line per repo (`created`, `skipped`, `would-create`, or `error`)
+plus a summary line with the counts. The command exits 2 for an empty or
+multi-line title, a missing `--body-file`, or a glob that matches no repo;
+exits 1 when a repo errors or `gh` is not installed; and otherwise exits 0.
+Existing issues are never edited, closed, or commented on.
+
 ---
 
 ## Config file format
