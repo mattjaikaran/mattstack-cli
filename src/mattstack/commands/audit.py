@@ -45,7 +45,6 @@ AUDITOR_CLASSES: dict[AuditType, type[BaseAuditor]] = {
     AuditType.VULNERABILITIES: VulnerabilityAuditor,
     AuditType.MIGRATIONS: MigrationsAuditor,
     AuditType.SCALE: ScaleAuditor,
-
 }
 
 

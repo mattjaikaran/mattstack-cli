@@ -25,7 +25,6 @@ class AuditType(StrEnum):
     SCALE = "scale"
 
 
-
 @dataclass
 class AuditFinding:
     category: AuditType
