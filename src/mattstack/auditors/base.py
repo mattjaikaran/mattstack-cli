@@ -21,6 +21,7 @@ class AuditType(StrEnum):
     TESTS = "tests"
     DEPENDENCIES = "dependencies"
     VULNERABILITIES = "vulnerabilities"
+    MIGRATIONS = "migrations"
 
 
 @dataclass
@@ -59,6 +60,8 @@ class AuditConfig:
         return self.audit_types is None
 
     def should_run(self, audit_type: AuditType) -> bool:
+        if audit_type is AuditType.MIGRATIONS:
+            return audit_type in (self.audit_types or [])
         return self.run_all or audit_type in (self.audit_types or [])
 
 
