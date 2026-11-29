@@ -20,6 +20,7 @@ from rich.markup import escape
 from mattstack.config import (
     BackendFramework,
     FrontendFramework,
+    GraphStore,
     ProjectConfig,
     TaskBackend,
     get_repo_urls,
@@ -137,8 +138,10 @@ def _customize_component(component: str, config: ProjectConfig, *, dry_run: bool
 
 def _root_files(config: ProjectConfig) -> list[tuple[str, str]]:
     from mattstack.templates.agent_files import agent_files
+    from mattstack.templates.compose_env import service_major
     from mattstack.templates.docker_compose import generate_docker_compose
     from mattstack.templates.gauntlet_toml import generate_gauntlet_toml
+    from mattstack.templates.postgres_age import render_dockerfile
     from mattstack.templates.root_env import generate_env_example
     from mattstack.templates.root_justfile import generate_justfile
     from mattstack.templates.root_readme import generate_readme
@@ -150,6 +153,13 @@ def _root_files(config: ProjectConfig) -> list[tuple[str, str]]:
     ]
     if config.has_backend:
         files.append(("docker-compose.yml", generate_docker_compose(config)))
+        if config.graph_store == GraphStore.AGE:
+            files.append(
+                (
+                    "docker/postgres-age/Dockerfile",
+                    render_dockerfile(int(service_major(config, "postgres"))),
+                )
+            )
     # The root AGENTS.md names each component, so a new component changes it.
     files.extend(agent_files(config).items())
     files.append(("gauntlet.toml", generate_gauntlet_toml(config)))

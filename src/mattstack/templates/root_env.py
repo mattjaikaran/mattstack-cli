@@ -21,7 +21,7 @@ from mattstack.runtime_profiles import (
     celery_env,
     task_backend_env,
 )
-from mattstack.templates.compose_env import pgvector_image, replica_env_lines
+from mattstack.templates.compose_env import pgvector_env_lines, replica_env_lines
 from mattstack.templates.frontend_runtime import (
     FRONTEND_PORT,
     PROD_API_SERVICE,
@@ -211,7 +211,7 @@ def _realtime_lines(secret: _Lookup) -> list[str]:
 
 
 def _ai_lines(config: ProjectConfig, secret: _Lookup) -> list[str]:
-    """AI layer (backend docs/AI_LAYER.md): the ``ai`` extra and the pgvector image."""
+    """AI layer (backend docs/AI_LAYER.md): the ``ai`` extra, and pgvector unless AGE builds it."""
     if not config.use_ai:
         return []
     lines = [
@@ -219,7 +219,7 @@ def _ai_lines(config: ProjectConfig, secret: _Lookup) -> list[str]:
         f"# === AI layer (vector store: {config.ai_store.value}, graph: "
         f"{config.graph_store.value}) ===",
         "AI_ENABLED=true",
-        f"POSTGRES_IMAGE={pgvector_image(config)}",
+        *pgvector_env_lines(config),
         "# Optional extras baked into the backend image",
         "UV_EXTRAS=ai",
     ]

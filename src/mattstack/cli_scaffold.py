@@ -69,11 +69,16 @@ def init(
         str | None,
         typer.Option(
             "--graph",
-            help="AI layer graph: cte (recursive SQL, default) or neo4j (graph profile)",
+            help="AI layer graph: cte (recursive SQL, default), neo4j (graph profile),"
+            " or age (Apache AGE; builds the db image)",
         ),
     ] = None,
 ) -> None:
-    """Create a new project from boilerplates."""
+    """Create a new project from boilerplates.
+
+    The AI layer graph is cte (recursive SQL, default), neo4j (graph profile),
+    or age (Apache AGE; builds the db image).
+    """
     from mattstack.commands.init import run_init
 
     run_init(

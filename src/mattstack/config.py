@@ -79,6 +79,7 @@ class GraphStore(StrEnum):
 
     CTE = "cte"
     NEO4J = "neo4j"
+    AGE = "age"
 
 
 def supported_task_backends(

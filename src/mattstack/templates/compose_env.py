@@ -19,6 +19,7 @@ from mattstack.runtime_profiles import (
     task_backend_env,
 )
 from mattstack.templates.frontend_runtime import FRONTEND_PORT
+from mattstack.templates.postgres_age import render_db_build_block
 from mattstack.utils.versions import image_tag, major
 
 ANCHOR = "backend-env"
@@ -58,6 +59,13 @@ def service_major(config: ProjectConfig, repository: str) -> str:
 def pgvector_image(config: ProjectConfig) -> str:
     """Return the pgvector image for the backend's Postgres major version."""
     return f"pgvector/pgvector:pg{service_major(config, 'postgres')}"
+
+
+def pgvector_env_lines(config: ProjectConfig) -> list[str]:
+    """Return the ``POSTGRES_IMAGE`` env line, unless AGE builds the database image."""
+    if config.graph_store == GraphStore.AGE:
+        return []
+    return [f"POSTGRES_IMAGE={pgvector_image(config)}"]
 
 
 def redis_password(*, production: bool) -> str:
@@ -141,6 +149,14 @@ def db_service(config: ProjectConfig, *, production: bool) -> str:
     name, user, password = db_credentials(config, production=production)
     ports = "" if production else '\n    ports:\n      - "127.0.0.1:${DB_PORT:-5432}:5432"'
     restart = "\n    restart: unless-stopped" if production else ""
+    # AGE projects build one image with both AGE and pgvector; each published
+    # image has only one of the two extensions. Never add a command: override
+    # here, because it replaces the upstream CMD that preloads AGE.
+    source = (
+        render_db_build_block()
+        if config.graph_store == GraphStore.AGE
+        else f"    image: ${{POSTGRES_IMAGE:-{service_image(config, 'postgres')}}}"
+    )
     replication_env = ""
     replication_volume = ""
     if config.use_read_replica and not production:
@@ -154,7 +170,7 @@ def db_service(config: ProjectConfig, *, production: bool) -> str:
     # check reports ready before the database accepts connections.
     return f"""\
   db:
-    image: ${{POSTGRES_IMAGE:-{service_image(config, "postgres")}}}
+{source}
     environment:
       POSTGRES_DB: "{name}"
       POSTGRES_USER: "{user}"
