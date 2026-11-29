@@ -40,7 +40,7 @@ mattstack init my-app -p kibo-fullstack --dry-run
 | `--realtime / --no-realtime` | Add the Django Ninja Centrifugo profile. Default: off. |
 | `--media-storage` | Django Ninja production media: `local` (default) or `s3`. |
 | `--ai` | Django Ninja AI layer vector store: `none` (default), `pgvector`, or `qdrant`. See [AI layer](#ai-layer). |
-| `--graph` | Django Ninja AI layer graph queries: `cte` (default) or `neo4j`. |
+| `--graph` | Django Ninja AI layer graph queries: `cte` (default), `neo4j`, or `age` (Apache AGE; builds the db image). |
 
 The project path (`DIR/NAME`, where `DIR` is `--output`) must be absent or an
 empty directory, so `mkdir my-app` before `init` is supported. `init` refuses
@@ -138,15 +138,20 @@ in `.env.production` or your provider's secret manager. Set
 #### AI layer
 
 `--ai` and `--graph` need the Django Ninja backend and its `core/ai` package
-and `ai` extra; `--graph age` is rejected. Any choice other than
-`--ai none --graph cte` sets `AI_ENABLED=true`, `UV_EXTRAS=ai`, and
-`POSTGRES_IMAGE=pgvector/pgvector:pg<major>` in both env files, where
+and `ai` extra. Any choice other than `--ai none --graph cte` sets
+`AI_ENABLED=true` and `UV_EXTRAS=ai` in both env files. Every choice except
+`--graph age` also sets `POSTGRES_IMAGE=pgvector/pgvector:pg<major>`, where
 `<major>` matches the backend's Postgres image.
 
 - `--ai qdrant` adds a development `qdrant` service on the `ai` Compose
   profile.
 - `--graph neo4j` adds a development `neo4j` service on the `graph` Compose
   profile and a generated `NEO4J_PASSWORD`.
+- `--graph age` builds `docker/postgres-age/Dockerfile` from the matching
+  `apache/age:release_PG<major>_<version>` image and compiles pgvector
+  `v0.8.7` into it, so the `db` service serves AGE and vector queries from
+  one database. Compose builds that image instead of pulling one, and no
+  `POSTGRES_IMAGE` is written. Supported majors are 17 and 18.
 
 Start a profile with `docker compose --profile ai up -d`. Scaffold YAML has no
 keys for these choices; `mattstack.yml` records them as `project.backend.ai`

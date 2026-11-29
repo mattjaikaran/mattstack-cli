@@ -60,12 +60,6 @@ def runtime_overrides(
     media = _choice(MediaStorage, "--media-storage", media_storage)
     if media is not None:
         overrides["media_storage"] = media
-    if graph == "age":
-        print_error(
-            "--graph age is not supported: the apache/age image has no pgvector "
-            "(backend docs/AI_LAYER.md). Use --graph cte or --graph neo4j"
-        )
-        raise typer.Exit(code=2)
     for key, enum_type, flag, value in (
         ("ai_store", AiStore, "--ai", ai),
         ("graph_store", GraphStore, "--graph", graph),

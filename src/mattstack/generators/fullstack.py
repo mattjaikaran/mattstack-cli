@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from mattstack.config import GraphStore
 from mattstack.generators.base import BaseGenerator
 from mattstack.post_processors.b2b import print_b2b_instructions
 from mattstack.post_processors.consolidate import consolidate_backend, consolidate_frontend
 from mattstack.post_processors.customizer import customize_backend, customize_frontend
 from mattstack.post_processors.frontend_config import setup_frontend_monorepo
 from mattstack.templates.backend_entrypoint import generate_backend_entrypoint
+from mattstack.templates.compose_env import service_major
 from mattstack.templates.deploy_files import deployment_files
 from mattstack.templates.docker_compose import generate_docker_compose
 from mattstack.templates.docker_compose_override import generate_docker_compose_override
@@ -20,6 +22,7 @@ from mattstack.templates.dockerfiles import (
     generate_frontend_dockerfile,
     generate_frontend_nginx_conf,
 )
+from mattstack.templates.postgres_age import render_dockerfile
 from mattstack.templates.pre_commit_config import generate_pre_commit_config
 from mattstack.templates.root_gitignore import generate_gitignore
 from mattstack.templates.root_justfile import generate_justfile
@@ -78,6 +81,11 @@ class FullstackGenerator(BaseGenerator):
         try:
             self.write_file("justfile", generate_justfile(self.config))
             self.write_file("docker-compose.yml", generate_docker_compose(self.config))
+            if self.config.graph_store == GraphStore.AGE:
+                self.write_file(
+                    "docker/postgres-age/Dockerfile",
+                    render_dockerfile(int(service_major(self.config, "postgres"))),
+                )
             self.write_file("docker-compose.prod.yml", generate_docker_compose_prod(self.config))
             self.write_file(
                 "docker-compose.override.yml.example",
