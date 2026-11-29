@@ -61,6 +61,9 @@ class ResolvedProject:
     frontend_port: int
     db_port: int
     redis_port: int
+    qdrant_port: int
+    neo4j_http_port: int
+    neo4j_bolt_port: int
     api_prefix: str
     settings_module: str | None
     execution_mode: str
@@ -82,13 +85,7 @@ def _has_manifest(path: Path) -> bool:
 
 
 def find_project_root(path: Path) -> Path:
-    """Return the project root for ``path`` or the nearest ancestor that is one.
-
-    A directory holding mattstack.yml or backend/frontend components wins over a
-    root-only manifest, so ``backend/`` or ``frontend/src`` resolve to the
-    monorepo root. The walk stops at the enclosing git repository root. When
-    nothing matches, the resolved ``path`` itself is returned.
-    """
+    """Return the nearest project root at or above ``path``; the git root stops the walk."""
     start = path.expanduser().resolve()
     if start.is_file():
         start = start.parent
@@ -246,10 +243,7 @@ def _section(mapping: dict[str, Any], key: str) -> dict[str, Any]:
 
 
 def resolve_project(path: Path) -> ResolvedProject:
-    """Resolve root, components, frameworks, env, and ports for ``path``.
-
-    Raises ``EnvFileError`` when the root .env has an unresolvable reference.
-    """
+    """Resolve root, components, frameworks, env, and ports; raise on a bad .env."""
     root = find_project_root(path)
     meta = load_project_section(root / CONFIG_FILENAME)
     backend_meta = _section(meta, "backend")
@@ -334,6 +328,9 @@ def resolve_project(path: Path) -> ResolvedProject:
         frontend_port=_port(env.get("FRONTEND_PORT"), ports_meta.get("frontend")) or 3000,
         db_port=_port(env.get("DB_PORT"), ports_meta.get("db")) or 5432,
         redis_port=_port(env.get("REDIS_PORT"), ports_meta.get("redis")) or 6379,
+        qdrant_port=_port(env.get("QDRANT_PORT")) or 6333,
+        neo4j_http_port=_port(env.get("NEO4J_HTTP_PORT")) or 7474,
+        neo4j_bolt_port=_port(env.get("NEO4J_BOLT_PORT")) or 7687,
         api_prefix=prefix,
         settings_module=str(settings_module) if settings_module else None,
         execution_mode=mode if mode in EXECUTION_MODES else "host",
