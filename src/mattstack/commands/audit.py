@@ -12,6 +12,7 @@ from rich.markup import escape
 from mattstack.auditors.base import AuditConfig, AuditReport, AuditType, BaseAuditor, Severity
 from mattstack.auditors.dependencies import DependencyAuditor
 from mattstack.auditors.endpoints import EndpointAuditor
+from mattstack.auditors.migrations import MigrationsAuditor
 from mattstack.auditors.quality import CodeQualityAuditor
 from mattstack.auditors.report import print_report, write_todo
 from mattstack.auditors.tests import CoverageAuditor
@@ -41,6 +42,7 @@ AUDITOR_CLASSES: dict[AuditType, type[BaseAuditor]] = {
     AuditType.TESTS: CoverageAuditor,
     AuditType.DEPENDENCIES: DependencyAuditor,
     AuditType.VULNERABILITIES: VulnerabilityAuditor,
+    AuditType.MIGRATIONS: MigrationsAuditor,
 }
 
 
