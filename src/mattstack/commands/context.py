@@ -23,7 +23,7 @@ from mattstack.project import EnvFileError, find_project_root
 from mattstack.utils.console import err_console, print_error, print_success, write_raw
 
 context_app = typer.Typer(
-    help="Dump project context for AI agents (Claude, Cursor, etc.).",
+    help="Dump project context for AI agents.",
     no_args_is_help=True,
 )
 
@@ -146,7 +146,7 @@ def _emit_context(
 
 # ── common options ────────────────────────────────────────────────────────────
 
-_FMT_HELP = "Output format: markdown (default), json, claude"
+_FMT_HELP = "Output format: markdown (default), json"
 _PATH_HELP = "Project path (default: current directory)"
 _OUTPUT_HELP = "Write output to a file"
 _MAX_TOKENS_HELP = "Truncate output to approximately N tokens"

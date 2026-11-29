@@ -39,7 +39,7 @@ def _detect_components(project: ResolvedProject) -> dict[str, bool]:
         "ios": (root / "ios").is_dir() and any((root / "ios").glob("*.xcodeproj")),
         "docker": any((root / name).is_file() for name in ("docker-compose.yml", "compose.yml")),
         "justfile": (root / "justfile").exists(),
-        "claude_md": (root / "CLAUDE.md").exists(),
+        "agents_md": (root / "AGENTS.md").exists(),
     }
 
 

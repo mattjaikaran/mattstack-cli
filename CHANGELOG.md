@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.github/workflows/ci.yml` runs Ruff, pytest by directory, the gauntlet (quick on pull requests, full when run by hand or weekly) and the scaffold smoke for the default presets as parallel jobs. Pull requests run on `ubuntu-latest`; manual and weekly runs run on the self-hosted runner label `mattstack-cli`.
 - Django Ninja + frontend projects get the journeys tooling: `init` writes `JOURNEYS_E2E_DIR=../frontend/e2e` and `JOURNEYS_E2E_REPORT=../frontend/test-results/journeys.json` to `.env` and `.env.example`, `just test-e2e` runs the frontend Playwright suite, and `just verify` runs the backend's `check-journeys` and `sync-frontend --check` against `frontend/`. The frontend presets already write the Playwright JSON report to `test-results/journeys.json`, so `/admin/journeys/` shows status after `just test-e2e`.
 
+### Removed
+
+- `mattstack rules sync` and its per-harness adapters. Root `AGENTS.md` is the only agent file that `mattstack rules` writes.
+- `.cursorrules` and `CLAUDE.md` generation, with `.claude/` and `.cursor/` now gitignored whole. A committed `.claude/skills/` directory moves to `.agents/skills/`.
+- The `claude` value for `mattstack context --format`, with no alias: Markdown and JSON remain.
+- The `claude_md` key in `mattstack context` output, renamed `agents_md` now that it reports whether `AGENTS.md` exists.
+
 ### Changed
 
 - `mattstack init` scaffolds into an existing empty project directory, so creating the directory with `mkdir` first works; a non-empty directory is still refused and its files are left untouched.

@@ -40,10 +40,12 @@ from mattstack.utils.sources import advance_sources, recorded_source, redact_rep
 COMPONENTS: tuple[str, ...] = ("backend", "frontend")
 
 # Files that are typically user-customized and should never be overwritten
-SKIP_FILES: set[str] = {"README.md", ".env", ".env.local", "CLAUDE.md"}
+SKIP_FILES: set[str] = {"README.md", ".env", ".env.local"}
+# Files mattstack no longer generates; upgrade must not copy them back
+RETIRED_FILES: set[str] = {"CLAUDE.md"}
 
 # Directories to ignore when comparing file trees
-IGNORE_DIRS: set[str] = {".git", "__pycache__", "node_modules", ".venv", ".ruff_cache"}
+IGNORE_DIRS: set[str] = {".git", ".claude", "__pycache__", "node_modules", ".venv", ".ruff_cache"}
 
 # Longest diff shown per modified file in a preview
 MAX_DIFF_LINES = 200
@@ -282,7 +284,7 @@ def _has_symlink(path: Path, root: Path) -> bool:
 
 def _comparable(path: Path, rel: Path) -> bool:
     """True when ``path`` is a regular file that upgrade may compare or write."""
-    if any(part in IGNORE_DIRS for part in rel.parts) or rel.name in SKIP_FILES:
+    if any(part in IGNORE_DIRS for part in rel.parts) or rel.name in SKIP_FILES | RETIRED_FILES:
         return False
     return path.is_file() and not path.is_symlink()
 
