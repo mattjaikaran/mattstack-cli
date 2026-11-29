@@ -833,6 +833,36 @@ open items from `tasks/todo.md`. `todo move` moves a checked item from
 
 ---
 
+## Fleet
+
+`mattstack fleet list` reports each boilerplate's local state against its
+`origin/main`.
+
+```bash
+mattstack fleet list
+mattstack fleet list --root ~/src/boilerplates --fetch
+mattstack fleet list --json
+```
+
+The fleet is `REPO_URLS` plus six B2B repos: `django-api-b2b`,
+`django-api-starter`, `django-matt-b2b`, `fullstack-b2b`,
+`nextjs-b2b-boilerplate`, and `react-vite-b2b`. User-config repos are not part
+of the fleet, and `info` does not list the extras. Each row shows local
+presence, current branch, commits behind and ahead of `origin/main`, and the
+dirty-file count.
+
+`--root` defaults to `~/dev/boilerplates`. A clone lives at
+`<root>/<repo-name>` unless `MATTSTACK_SOURCE_<KEY>` names an existing
+directory, which takes precedence. `--fetch` runs `git fetch --prune origin`
+in each present clone first; without it, counts use the local `origin/main`
+ref, and a missing ref is reported in the note column. `--json` prints the
+rows as an array of `key`, `name`, `slug`, `path`, `present`, `branch`,
+`behind`, `ahead`, `dirty`, and `note`. The command runs no git command beyond
+the optional fetch, exits 0 whatever the repo states, and never pulls,
+checks out, resets, or clones.
+
+---
+
 ## Config file format
 
 Use `mattstack init -c project.yaml` to scaffold from a file:

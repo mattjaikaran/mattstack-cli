@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import os
 import shutil
 import signal
@@ -297,6 +298,55 @@ def _check_agent_docs() -> bool:
     return True
 
 
+def _smoke_fleet(executable: str, work: Path, timeout: int) -> bool:
+    """Prove the installed wheel lists a fixture clone as present."""
+    base = work / "fleet"
+    seed = base / "seed" / "django-ninja-boilerplate"
+    root = base / "root"
+    origin = base / "origin.git"
+    seed.mkdir(parents=True)
+    root.mkdir()
+    env = ["env", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_COUNT=0"]
+    identity = ["-c", "user.name=fleet", "-c", "user.email=fleet@example.com"]
+
+    def git(cwd: Path, *args: str) -> bool:
+        code, output = _run([*env, "git", *args], cwd=cwd, timeout=timeout)
+        if code != 0:
+            print(output)
+        return code == 0
+
+    if not git(base, "init", "-q", "-b", "main", str(seed)):
+        return False
+    (seed / "AGENTS.md").write_text("# Agents\n", encoding="utf-8")
+    if not git(seed, "add", "AGENTS.md"):
+        return False
+    if not git(seed, *identity, "commit", "-qm", "init"):
+        return False
+    if not git(base, "clone", "-q", "--bare", str(seed), str(origin)):
+        return False
+    if not git(base, "clone", "-q", str(origin), str(root / seed.name)):
+        return False
+
+    code, out = _run([executable, "fleet", "list", "--root", str(root), "--json"], timeout=timeout)
+    if code != 0:
+        print(out)
+        return False
+    try:
+        rows = json.loads(out)
+    except json.JSONDecodeError:
+        print(f"fleet list: output is not JSON\n{out}")
+        return False
+    if len(rows) != 16:
+        print(f"fleet list: expected 16 rows, got {len(rows)}\n{out}")
+        return False
+    present = [row for row in rows if row.get("name") == seed.name]
+    if len(present) != 1 or present[0].get("present") is not True:
+        print(f"fleet list: fixture clone not reported present\n{out}")
+        return False
+    print("fleet list: installed wheel reports 16 rows and the fixture clone")
+    return True
+
+
 def _gate_install() -> bool:
     """Gate 10: build a wheel from the sdist and smoke-test it in a fresh venv."""
     if not _check_agent_docs():
@@ -349,6 +399,8 @@ def _gate_install() -> bool:
         code, out = _run([executable, "sync2"], timeout=timeout)
         if code == 0 or "Did you mean" not in out:
             print(out)
+            return False
+        if not _smoke_fleet(executable, work, timeout):
             return False
         return _smoke_python_pin(venv / "bin" / "python", work, timeout)
 
