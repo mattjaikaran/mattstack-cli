@@ -861,6 +861,61 @@ rows as an array of `key`, `name`, `slug`, `path`, `present`, `branch`,
 the optional fetch, exits 0 whatever the repo states, and never pulls,
 checks out, resets, or clones.
 
+### `mattstack fleet check`
+
+`mattstack fleet check` evaluates conformance rules against each present
+clone's `origin/main` tree, read with `git ls-tree` and `git cat-file`, so it
+never checks out, pulls, or writes to a clone.
+
+```bash
+mattstack fleet check
+mattstack fleet check --root ~/src/boilerplates --fetch
+mattstack fleet check --json
+```
+
+| Rule | Violation |
+|---|---|
+| `agents-md` | root `AGENTS.md` is not a tracked blob (`AGENTS.md missing`) |
+| `no-claude-md` | root `CLAUDE.md` is tracked (`CLAUDE.md present`) |
+| `no-harness-adapters` | tracked `.cursorrules`, `GEMINI.md`, or `.cursor/rules/` path; one violation per path |
+| `no-tracked-claude-dir` | tracked path under `.claude/`; reports the first five paths and a count |
+| `skills-frontmatter` | a `.agents/skills/<name>/SKILL.md` is missing, or its frontmatter lacks a non-empty `name:` or `description:` line |
+
+A rule PASSes when it finds no violation and FAILs otherwise. A repo is
+SKIPPED when its clone is absent (`no clone`), `--fetch` fails, or the clone
+has no `origin/main`; every rule is SKIPPED for that repo and the reason is
+printed. A `SKILL.md` that is a symlink holds no frontmatter in the tree, so it
+adds a note and does not fail.
+
+The table shows repos as rows and rule ids as columns. Below it, each
+violation prints as `<repo>: <rule-id>: <violation>` and each note as
+`<repo>: <rule-id>: note: <note>`. The command exits 1 when any rule FAILs and
+0 otherwise; SKIPPED never fails the command. `--root` defaults to
+`~/dev/boilerplates`, as for `list`. `--json` prints:
+
+```json
+{
+  "ref": "origin/main",
+  "rules": [{"id": "agents-md", "summary": "Root AGENTS.md is a blob."}],
+  "repos": [
+    {
+      "key": "django_ninja",
+      "name": "django-ninja-boilerplate",
+      "path": "/home/me/dev/boilerplates/django-ninja-boilerplate",
+      "status": "checked",
+      "skip_reason": null,
+      "sha": "0123456",
+      "results": {
+        "agents-md": {"status": "PASS", "violations": [], "notes": []}
+      }
+    }
+  ],
+  "failed": 0
+}
+```
+
+`failed` counts the FAIL results across all repos.
+
 ---
 
 ## Config file format
