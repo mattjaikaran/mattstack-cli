@@ -12,6 +12,7 @@ from typing import Annotated
 import typer
 
 from mattstack.commands.db_target import inspect_target
+from mattstack.commands.db_tune import tune
 from mattstack.config import BackendFramework
 from mattstack.project import EnvFileError, ResolvedProject, compose_services, resolve_project
 from mattstack.utils.console import (
@@ -372,3 +373,6 @@ def load(
     if result.returncode != 0:
         raise _fail(f"Failed to load fixture: {fixture}", result)
     print_success(f"Fixture loaded: {fixture}")
+
+
+db_app.command("tune")(tune)
