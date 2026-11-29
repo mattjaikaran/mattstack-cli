@@ -32,7 +32,8 @@ def _general() -> str:
 *.log
 .vscode/
 .idea/
-.claude/settings.local.json
+.claude/
+.cursor/
 *.swp
 *.swo"""
 

@@ -7,17 +7,18 @@ standalone-project root files (``Makefile``, ``Makefile.legacy``, ``justfile``,
 those live once at the project root, so this module removes the per-subdirectory
 copies. Removal is defensive: missing paths are tolerated.
 
-Agent guidance follows one rule: canonical, component-scoped sources stay, and
-files that duplicate them go. ``AGENTS.md``, ``SKILLS.md``, ``.agents/skills/``,
-``.omp/`` (rules, ``APPEND_SYSTEM.md``, skills), and ``.context/`` stay in the
-component: the Ninja gauntlet's cross-stack rules check and
-``scripts/export_rules.py`` read ``.omp/``, and ``AGENTS.md`` points at the
-rest. Committed ``.claude/skills/<name>/`` stay unless ``.agents/skills/`` or
-``.omp/skills/`` holds the same skill; everything else in ``.claude/`` (local
-settings, worktrees) goes. ``CLAUDE.md`` and ``.cursorrules`` go only when the
-component has an ``AGENTS.md`` they duplicate; without one they are the
-canonical guidance and stay. The ``.cursor/``, ``.windsurf/``, ``.kiro/``, and
-``.continue/`` adapters go; the generated root ``AGENTS.md`` replaces them.
+Agent guidance follows one rule: canonical, component-scoped sources stay.
+``AGENTS.md``, ``SKILLS.md``, ``.agents/skills/``, ``.omp/`` (rules,
+``APPEND_SYSTEM.md``, skills), and ``.context/`` stay in the component: the
+Ninja gauntlet's cross-stack rules check and ``scripts/export_rules.py`` read
+``.omp/``, and ``AGENTS.md`` points at the rest. Committed
+``.claude/skills/<name>/`` move to ``.agents/skills/<name>/`` unless
+``.agents/skills/`` or ``.omp/skills/`` already holds that skill, in which case
+the copy is dropped. Everything else in ``.claude/`` is dropped, and
+``.claude/`` itself is removed. ``CLAUDE.md`` and ``.cursorrules`` are removed
+unconditionally as legacy files that are never generated. The ``.cursor/``,
+``.windsurf/``, ``.kiro/``, and ``.continue/`` adapters go too; the generated
+root ``AGENTS.md`` replaces them.
 
 The backend's standalone agent workflow (tickets, worker, nested ``AGENTS.md``
 and ``CLAUDE.md``, recipe-citing docs) names a root the monorepo lacks, so
@@ -196,25 +197,27 @@ def _consolidate(root: Path, globs: list[str], dirs: list[str]) -> None:
 
 
 def _drop_agent_duplicates(root: Path) -> None:
-    if (root / "AGENTS.md").is_file():
-        for name in ("CLAUDE.md", ".cursorrules"):
-            _remove(root / name)
+    for name in ("CLAUDE.md", ".cursorrules"):
+        _remove(root / name)
     claude = root / ".claude"
     if not claude.is_dir() or claude.is_symlink():
         _remove(claude)
         return
-    for path in claude.iterdir():
-        if path.name != "skills" or not path.is_dir():
-            _remove(path)
     skills = claude / "skills"
-    if skills.is_dir():
-        for skill in skills.iterdir():
-            if _skill_is_duplicate(root, skill.name):
-                _remove(skill)
-        if not any(skills.iterdir()):
-            skills.rmdir()
-    if not any(claude.iterdir()):
-        claude.rmdir()
+    if skills.is_dir() and not skills.is_symlink():
+        for entry in skills.iterdir():
+            if (
+                entry.is_dir()
+                and not entry.is_symlink()
+                and not _skill_is_duplicate(root, entry.name)
+            ):
+                (root / ".agents" / "skills").mkdir(parents=True, exist_ok=True)
+                shutil.move(str(entry), str(root / ".agents" / "skills" / entry.name))
+            else:
+                _remove(entry)
+    for entry in claude.iterdir():
+        _remove(entry)
+    _remove(claude)
 
 
 def _skill_is_duplicate(root: Path, name: str) -> bool:

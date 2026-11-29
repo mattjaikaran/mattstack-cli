@@ -394,19 +394,20 @@ because the generated project has one root. Agent guidance follows one
 rule: canonical sources stay, and harness adapters go.
 
 - **Kept in the component:** `AGENTS.md`, `SKILLS.md`, `.agents/skills/`,
-  `.omp/`, `.context/`, and committed `.claude/skills/<name>/` that no
-  `.agents/skills/` or `.omp/skills/` entry duplicates.
-- **Removed from the component:** `CLAUDE.md` and `.cursorrules` that an
-  `AGENTS.md` duplicates, the rest of `.claude/` (local settings,
-  worktrees), `.cursor/`, `.windsurf/`, `.kiro/`, and `.continue/`. Agents
-  that follow the AGENTS.md standard read the nearest `AGENTS.md`.
+  `.omp/`, and `.context/`. A committed `.claude/skills/<name>/` moves to
+  `.agents/skills/<name>/` unless `.agents/skills/` or `.omp/skills/` already
+  holds that skill, in which case the copy is dropped.
+- **Removed from the component:** `.claude/` (including local settings and
+  worktrees), `CLAUDE.md`, `.cursorrules`, `.cursor/`, `.windsurf/`,
+  `.kiro/`, and `.continue/`. Agents that follow the AGENTS.md standard read
+  the nearest `AGENTS.md`.
 - **Backend only:** `backend/AGENTS.md`, `backend/CLAUDE.md`, the ticket scripts and `backend/docs/tickets/`, `scripts/check_agent_docs.py`, the agent-status and dev MCP scripts with their smoke tests, and the backend docs that cite backend-only `just` recipes are removed (`_BACKEND_AGENT_PATHS`). The backend gauntlet's TICKETS, CLI-TEST, and AGENT-DOCS gates are dropped with them (`_drop_backend_gates`), so the root `AGENTS.md` lists no `backend/AGENTS.md`.
 - **Written at the root** (`templates/agent_files.py`): `AGENTS.md` holds
   global rules only: package managers, root commands, the root gate
   (`just gauntlet`), cross-stack rules, git rules, and the nested
-  `AGENTS.md` files that exist. `.cursorrules` points at the root `AGENTS.md`.
-  `.mcp.json` is written only when every component's `.mcp.json` declares the
-  same server. No `CLAUDE.md` or `.claude/` file is generated.
+  `AGENTS.md` files that exist. `.mcp.json` is written only when every
+  component's `.mcp.json` declares the same server. No `CLAUDE.md`,
+  `.cursorrules`, or `.claude/` file is generated.
 - `gauntlet.toml` (`templates/gauntlet_toml.py`) wraps the local gates as
   Gauntlet `[checks.custom.*]` entries: the backend `just backend-gauntlet-quick`,
   the frontend `gauntlet` script, and `mattstack sync check` for Django
