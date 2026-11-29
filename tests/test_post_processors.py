@@ -466,6 +466,7 @@ def _populate_frontend_standalone(frontend: Path) -> None:
         "Dockerfile.dev",
         "README.md",
         "CLAUDE.md",
+        ".cursorrules",
         ".gitignore",
         ".dockerignore",
         "DEPLOYMENT.md",
@@ -474,7 +475,7 @@ def _populate_frontend_standalone(frontend: Path) -> None:
         (frontend / f).write_text("x")
     for d in ["nginx", "docs", "dist", ".claude", ".cursor", ".vscode", ".omp"]:
         (frontend / d).mkdir(parents=True, exist_ok=True)
-    # The committed copy of a skill, with no AGENTS.md or .agents/ duplicate.
+    # The committed copy of a skill, with no .agents/ duplicate; it moves.
     (frontend / ".claude" / "skills" / "react-doctor").mkdir(parents=True)
     (frontend / ".claude" / "skills" / "react-doctor" / "SKILL.md").write_text("x")
     (frontend / ".claude" / "settings.local.json").write_text("{}")
@@ -564,11 +565,12 @@ def test_consolidate_frontend_removes_standalone_files(tmp_path: Path) -> None:
         assert not (config.frontend_dir / f).exists(), f"{f} should be removed"
     for d in ["nginx", "docs", "dist"]:
         assert not (config.frontend_dir / d).exists(), f"{d}/ should be removed"
-    # Without an AGENTS.md, CLAUDE.md is the canonical guidance; committed
-    # skills stay, personal settings go.
-    assert (config.frontend_dir / "CLAUDE.md").exists()
-    assert (config.frontend_dir / ".claude" / "skills" / "react-doctor" / "SKILL.md").exists()
-    assert not (config.frontend_dir / ".claude" / "settings.local.json").exists()
+    # Legacy agent files never survive; committed skills move to .agents/skills
+    # and the .claude/ harness directory goes.
+    assert not (config.frontend_dir / "CLAUDE.md").exists()
+    assert not (config.frontend_dir / ".cursorrules").exists()
+    assert (config.frontend_dir / ".agents" / "skills" / "react-doctor" / "SKILL.md").exists()
+    assert not (config.frontend_dir / ".claude").exists()
     assert (config.frontend_dir / ".omp").is_dir()
     assert (config.frontend_dir / "package.json").exists()
     assert (config.frontend_dir / "src").exists()

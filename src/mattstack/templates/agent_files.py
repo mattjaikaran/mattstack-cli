@@ -1,9 +1,9 @@
 """Root and component agent files for generated projects and `mattstack rules`.
 
-``AGENTS.md`` is the only root agent file. ``.cursorrules`` points at it, so no
-harness gets a second copy. Components keep their own ``AGENTS.md``; agents that
-follow the AGENTS.md standard read the nearest one. ``.mcp.json`` lists only the
-MCP servers every component declares the same way.
+``AGENTS.md`` is the only root agent file, so no harness gets a second copy.
+Components keep their own ``AGENTS.md``; agents that follow the AGENTS.md
+standard read the nearest one. ``.mcp.json`` lists only the MCP servers every
+component declares the same way.
 """
 
 from __future__ import annotations
@@ -15,12 +15,6 @@ from typing import Any
 from mattstack.config import ProjectConfig
 from mattstack.templates.root_agents_md import generate_agents_md
 from mattstack.templates.stack_facts import Toolchain
-
-CURSOR_ADAPTER = (
-    "# Cursor adapter\n\n"
-    "Read and follow `AGENTS.md` at the repository root. It lists each "
-    "component's own rules. Do not add rules to this file.\n"
-)
 
 
 def _mcp_servers(directory: Path) -> dict[str, Any] | None:
@@ -57,10 +51,7 @@ def component_dirs(config: ProjectConfig) -> list[Path]:
 
 def agent_files(config: ProjectConfig, tools: Toolchain | None = None) -> dict[str, str]:
     """Return root and component agent files, keyed by path relative to the project root."""
-    files = {
-        "AGENTS.md": generate_agents_md(config, tools),
-        ".cursorrules": CURSOR_ADAPTER,
-    }
+    files = {"AGENTS.md": generate_agents_md(config, tools)}
     servers = shared_mcp_servers(component_dirs(config))
     if servers:
         files[".mcp.json"] = json.dumps({"mcpServers": servers}, indent=2) + "\n"
