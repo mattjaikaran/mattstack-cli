@@ -24,6 +24,10 @@ class AuditType(StrEnum):
     MIGRATIONS = "migrations"
     SCALE = "scale"
     VECTORS = "vectors"
+    ARCHITECTURE = "architecture"
+
+
+OPT_IN_TYPES = frozenset({AuditType.MIGRATIONS, AuditType.ARCHITECTURE})
 
 
 @dataclass
@@ -62,7 +66,7 @@ class AuditConfig:
         return self.audit_types is None
 
     def should_run(self, audit_type: AuditType) -> bool:
-        if audit_type is AuditType.MIGRATIONS:
+        if audit_type in OPT_IN_TYPES:
             return audit_type in (self.audit_types or [])
         return self.run_all or audit_type in (self.audit_types or [])
 
