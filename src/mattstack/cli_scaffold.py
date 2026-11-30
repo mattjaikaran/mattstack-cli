@@ -7,6 +7,8 @@ from typing import Annotated
 
 import typer
 
+from mattstack.auditors.base import AuditType
+
 
 def init(
     name: Annotated[
@@ -193,7 +195,12 @@ def audit(
     ] = None,
     audit_type: Annotated[
         list[str] | None,
-        typer.Option("--type", "-t", help="Audit types: repeat or comma-separate values"),
+        typer.Option(
+            "--type",
+            "-t",
+            help=f"Audit types: {', '.join(t.value for t in AuditType)}"
+            " (repeat or comma-separate values)",
+        ),
     ] = None,
     live: Annotated[
         bool,

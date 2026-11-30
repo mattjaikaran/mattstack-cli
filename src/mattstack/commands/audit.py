@@ -18,6 +18,7 @@ from mattstack.auditors.report import print_report, write_todo
 from mattstack.auditors.scale import ScaleAuditor
 from mattstack.auditors.tests import CoverageAuditor
 from mattstack.auditors.types import TypeSafetyAuditor
+from mattstack.auditors.vectors import VectorAuditor
 from mattstack.auditors.versions import audit_versions
 from mattstack.auditors.vulnerabilities import VulnerabilityAuditor
 from mattstack.utils.console import (
@@ -45,6 +46,7 @@ AUDITOR_CLASSES: dict[AuditType, type[BaseAuditor]] = {
     AuditType.VULNERABILITIES: VulnerabilityAuditor,
     AuditType.MIGRATIONS: MigrationsAuditor,
     AuditType.SCALE: ScaleAuditor,
+    AuditType.VECTORS: VectorAuditor,
 }
 
 
