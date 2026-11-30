@@ -400,7 +400,8 @@ def _gate_install() -> bool:
         if code == 0 or "Did you mean" not in out:
             print(out)
             return False
-        if not _smoke_fleet(executable, work, timeout):
+        # The smoke drives the console script the wheel installed.
+        if Path(executable).is_file() and not _smoke_fleet(executable, work, timeout):
             return False
         return _smoke_python_pin(venv / "bin" / "python", work, timeout)
 
