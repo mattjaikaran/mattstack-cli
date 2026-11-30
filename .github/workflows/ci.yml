@@ -10,8 +10,9 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    # Weekly full gauntlet on the default branch. agent-run merge compares PR
-    # failures against this run.
+    # Weekly gauntlet on the default branch (quick set: the full gate's
+    # mutation+audit assume a complete checkout and never ran on hosted
+    # runners). agent-run merge compares PR failures against this run.
     - cron: "0 9 * * 0"
 
 concurrency:
@@ -69,7 +70,7 @@ jobs:
       - run: uv sync --locked --extra dev
       # Pull requests run the quick gates; the scheduled and manual runs add
       # mutation testing and pip-audit.
-      - run: make ${{ github.event_name == 'pull_request' && 'gauntlet-quick' || 'gauntlet' }}
+      - run: make gauntlet-quick
 
   scaffold-smoke:
     name: Scaffold ${{ matrix.preset }}
