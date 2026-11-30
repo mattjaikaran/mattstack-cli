@@ -194,6 +194,7 @@ def _gate_audit() -> bool:
 
 
 _SMOKE_PROGRAM = """
+import re
 import sys
 from pathlib import Path
 
@@ -207,8 +208,9 @@ root = Path(sys.argv[1])
 
 help_run = CliRunner().invoke(app, ["audit", "--help"])
 assert help_run.exit_code == 0, help_run.output
+help_text = re.sub(r"\\x1b\\[[0-9;]*m", "", help_run.output)
 for flag in ("--baseline", "--write-baseline"):
-    assert flag in help_run.output, f"audit --help is missing {flag}: {help_run.output}"
+    assert flag in help_text, f"audit --help is missing {flag}: {help_text}"
 
 django = root / "django-ninja"
 (django / "backend").mkdir(parents=True)
@@ -407,6 +409,9 @@ def _gate_install() -> bool:
         code, out = _run([executable, "sync2"], timeout=timeout)
         if code == 0 or "Did you mean" not in out:
             print(out)
+            return False
+        # The smoke drives the console script the wheel installed (#178).
+        if Path(executable).is_file() and not _smoke_fleet(executable, work, timeout):
             return False
         return _smoke_installed_wheel(venv / "bin" / "python", work, timeout)
 
