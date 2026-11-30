@@ -10,11 +10,12 @@ import typer
 from rich.markup import escape
 
 from mattstack.auditors.base import AuditConfig, AuditReport, AuditType, BaseAuditor, Severity
+from mattstack.auditors.baseline import apply_baseline, load_baseline, write_baseline
 from mattstack.auditors.dependencies import DependencyAuditor
 from mattstack.auditors.endpoints import EndpointAuditor
 from mattstack.auditors.migrations import MigrationsAuditor
 from mattstack.auditors.quality import CodeQualityAuditor
-from mattstack.auditors.report import print_report, write_todo
+from mattstack.auditors.report import print_json, print_report, write_todo
 from mattstack.auditors.scale import ScaleAuditor
 from mattstack.auditors.tests import CoverageAuditor
 from mattstack.auditors.types import TypeSafetyAuditor
@@ -62,11 +63,15 @@ def run_audit(
     min_severity: str | None = None,
     html_output: bool = False,
     versions: bool = False,
+    baseline_file: str | None = None,
+    write_baseline_file: str | None = None,
 ) -> None:
     """Run audit on a project directory.
 
     Exits 1 when any error-severity finding exists, regardless of ``min_severity``.
     ``versions`` runs only the version drift report, which exits 1 on any drift.
+    ``write_baseline_file`` records the filtered findings and exits 0.
+    ``baseline_file`` hides known findings: exits 1 only when new ones remain.
     """
     project_path = path.resolve()
 
@@ -160,9 +165,45 @@ def run_audit(
         min_order = SEVERITY_ORDER[config.min_severity]
         report.findings = [f for f in report.findings if SEVERITY_ORDER[f.severity] >= min_order]
 
+    if baseline_file and write_baseline_file:
+        print_error("Use either --baseline or --write-baseline, not both")
+        raise typer.Exit(code=2)
+
+    if write_baseline_file:
+        write_baseline(Path(write_baseline_file), report.findings, project_path)
+        print_success(f"Wrote {len(report.findings)} findings to {write_baseline_file}")
+        raise typer.Exit(code=0)
+
+    baseline_result = None
+    if baseline_file:
+        try:
+            counts = load_baseline(Path(baseline_file))
+        except ValueError as error:
+            print_error(str(error))
+            raise typer.Exit(code=2) from None
+        baseline_result = apply_baseline(report.findings, counts, project_path)
+        report.findings = baseline_result.new
+        if not json_output:
+            print_info(
+                f"Baseline: {len(baseline_result.new)} new, "
+                f"{baseline_result.fixed} fixed, {baseline_result.unchanged} unchanged"
+            )
+
     # Output results
     if json_output:
-        write_raw(json.dumps(report.to_dict(), indent=2))
+        if baseline_result is not None:
+            print_json(
+                report,
+                extra={
+                    "baseline": {
+                        "new": len(baseline_result.new),
+                        "fixed": baseline_result.fixed,
+                        "unchanged": baseline_result.unchanged,
+                    }
+                },
+            )
+        else:
+            write_raw(json.dumps(report.to_dict(), indent=2))
     else:
         print_report(report)
 
@@ -202,6 +243,10 @@ def run_audit(
         else:
             print_success("Project looks clean!")
 
+    if baseline_result is not None:
+        if baseline_result.new:
+            raise typer.Exit(code=1)
+        return
     if error_count:
         raise typer.Exit(code=1)
 
