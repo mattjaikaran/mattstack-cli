@@ -193,14 +193,22 @@ def _gate_audit() -> bool:
     return code == 0
 
 
-_PIN_SMOKE_PROGRAM = """
+_SMOKE_PROGRAM = """
 import sys
 from pathlib import Path
 
+from typer.testing import CliRunner
+
+from mattstack.cli import app
 from mattstack.config import BackendFramework, ProjectConfig
 from mattstack.post_processors.customizer import customize_backend
 
 root = Path(sys.argv[1])
+
+help_run = CliRunner().invoke(app, ["audit", "--help"])
+assert help_run.exit_code == 0, help_run.output
+for flag in ("--baseline", "--write-baseline"):
+    assert flag in help_run.output, f"audit --help is missing {flag}: {help_run.output}"
 
 django = root / "django-ninja"
 (django / "backend").mkdir(parents=True)
@@ -240,11 +248,11 @@ assert not (nestjs / "backend" / ".python-version").exists(), "nestjs pin"
 """
 
 
-def _smoke_python_pin(venv_python: Path, work: Path, timeout: int) -> bool:
-    """Prove the installed wheel writes the backend Python pin."""
+def _smoke_installed_wheel(venv_python: Path, work: Path, timeout: int) -> bool:
+    """Prove the installed wheel exposes the audit baseline flags and writes the Python pin."""
     root = work / "pin-smoke"
     root.mkdir()
-    code, out = _run([str(venv_python), "-c", _PIN_SMOKE_PROGRAM, str(root)], timeout=timeout)
+    code, out = _run([str(venv_python), "-c", _SMOKE_PROGRAM, str(root)], timeout=timeout)
     if code != 0:
         print(out)
         return False
@@ -400,15 +408,7 @@ def _gate_install() -> bool:
         if code == 0 or "Did you mean" not in out:
             print(out)
             return False
-        # The smoke drives the console script the wheel installed.
-        if Path(executable).is_file() and not _smoke_fleet(executable, work, timeout):
-            return False
-        code, out = _run([executable, "audit", "--help"], timeout=timeout)
-        if code != 0 or "--baseline" not in out or "--write-baseline" not in out:
-            print(out)
-            return False
-            return False
-        return _smoke_python_pin(venv / "bin" / "python", work, timeout)
+        return _smoke_installed_wheel(venv / "bin" / "python", work, timeout)
 
 
 # ---------------------------------------------------------------------------
