@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Annotated, cast
+from typing import Annotated
 
 import typer
 
@@ -41,12 +41,12 @@ def tune(
         typer.Option("--cpus", help="CPU count; parallel settings need at least 4"),
     ] = None,
     disk: Annotated[
-        str,
-        typer.Option("--disk", help="Storage type: ssd, hdd, san, or nvme"),
+        Disk,
+        typer.Option("--disk", help="Storage type"),
     ] = "ssd",
     db_size: Annotated[
-        str,
-        typer.Option("--db-size", help="Database size: less_ram, mid_ram, or greater_ram"),
+        DbSize,
+        typer.Option("--db-size", help="Database size"),
     ] = "mid_ram",
     pg_version: Annotated[
         int,
@@ -66,12 +66,6 @@ def tune(
     ] = None,
 ) -> None:
     """Print PostgreSQL settings for a web workload, computed with pgtune's formulas."""
-    if disk not in {"ssd", "hdd", "san", "nvme"}:
-        raise typer.BadParameter(f"Unknown disk type {disk!r}; use ssd, hdd, san, or nvme")
-    if db_size not in {"less_ram", "mid_ram", "greater_ram"}:
-        raise typer.BadParameter(
-            f"Unknown database size {db_size!r}; use less_ram, mid_ram, or greater_ram"
-        )
     if not _MIN_PG_VERSION <= pg_version <= _MAX_PG_VERSION:
         raise typer.BadParameter(
             f"PostgreSQL version must be {_MIN_PG_VERSION} to {_MAX_PG_VERSION}"
@@ -81,9 +75,9 @@ def tune(
         TuningInput(
             memory_kb=_parse_memory(memory),
             cpus=cpus,
-            disk=cast(Disk, disk),
+            disk=disk,
             pg_version=pg_version,
-            db_size=cast(DbSize, db_size),
+            db_size=db_size,
             connections=connections,
         )
     )
