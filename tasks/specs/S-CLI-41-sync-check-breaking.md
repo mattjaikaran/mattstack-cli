@@ -11,13 +11,13 @@
 | Branch | agent/S-CLI-41 |
 | Depends on | none |
 | Conflicts with | S-CLI-18, S-CLI-23 and S-CLI-40 (all four edit `scripts/gauntlet.py`; this spec adds one check inside `_gate_install`); S-CLI-26 (`scripts/gauntlet.py`); S-CLI-27 (`scripts/gauntlet.py`); S-CLI-28 (`scripts/gauntlet.py`) |
-| Files owned | `src/mattstack/parsers/openapi_diff.py` (new), `src/mattstack/utils/git.py`, `src/mattstack/commands/openapi.py`, `src/mattstack/commands/sync.py` (only if `check` is wrapped there; otherwise unchanged), `scripts/gauntlet.py` |
+| Files owned | `mattstack/parsers/openapi_diff.py` (new), `src/mattstack/utils/git.py`, `src/mattstack/commands/openapi.py`, `src/mattstack/commands/sync.py` (only if `check` is wrapped there; otherwise unchanged), `scripts/gauntlet.py` |
 | Migrations | none |
 | Runtime locks | none |
 | Human needed | none |
-| Size | S |
+| Size | M |
 | Max files | 8 |
-| Max changed lines | 300 |
+| Max changed lines | 800 |
 | Verification commands | `uv run ruff format --check src/ tests/`; `uv run ruff check src/ tests/`; `uv run mypy src/`; `uv run bandit -q -r src/ -c pyproject.toml`; `uv run python scripts/check_architecture.py`; `uv run python scripts/check_file_length.py`; `uv run python scripts/gauntlet.py --gate install`; plus the CLI rows A1-A10 below |
 | Acceptance criteria | A1-A10 (table below) |
 
@@ -33,7 +33,7 @@ Verified on `e89fac4` (2026-11-25).
 - `src/mattstack/parsers/openapi_spec.py:20` is `ROOT_SCHEMA = openapi.json`. `:22` is `NINJA_SCHEMA = docs/openapi/openapi.json` (relative to the backend directory). `resolve_schema` is at L50-79 and `load_contract` at L82-92.
 - `src/mattstack/project.py:53-55` has `root` and `backend_dir` on `ResolvedProject`. `resolve_project` is at L248. The spec's repo root may be different from `project.root` (the backend is nested), so the git top level must be found with `git rev-parse --show-toplevel`.
 - `src/mattstack/utils/git.py:26` (`git_available`), `:30` (`clone_repo`), `:58` (`copy_worktree`). Helpers use `subprocess.run([...])` with a list and `# nosec B603, B607`. There is no `git show <ref>:<path>` helper yet.
-- Prior art (not imported): `django-ninja-boilerplate` at `fcea3e0` (origin/main) has `scripts/openapi/generate_changelog.py`. It defines a `BreakingChange` enum at L31-36 and classifies changes at L144-368. This spec re-implements a Python subset in mattstack; it does not depend on the boilerplate.
+- Prior art (not imported): `django-ninja-boilerplate/scripts/openapi/generate_changelog.py` at `fcea3e0` (origin/main). It defines a `BreakingChange` enum at L31-36 and classifies changes at L144-368. This spec re-implements a Python subset in mattstack; it does not depend on the boilerplate.
 - `_gate_install` in `scripts/gauntlet.py:290-348` already runs `sync --help` in a loop at L334-338. The install gate is at `GATES` L360.
 
 ## Goal and non-goals
@@ -70,7 +70,7 @@ Request and response bodies: only `content["application/json"].schema` is compar
 ## Implementation steps
 
 1. `src/mattstack/utils/git.py`: add `repo_toplevel(path: Path) -> Path` (`git rev-parse --show-toplevel`) and `show_file(repo: Path, ref: str, rel: str) -> str | None`. The second returns `None` when the path does not exist at `ref`. It raises `ValueError` when `ref` does not resolve (check with `git rev-parse --verify --quiet <ref>^{commit}` first). Use argument lists, `# nosec B603, B607`.
-2. Create `src/mattstack/parsers/openapi_diff.py` with a pure function `breaking_changes(base: dict, head: dict) -> DiffResult`. `DiffResult` has `breaking: list[Change]` and `non_breaking: int`. `Change` has `kind`, `method` (or `""`), `path`, and `detail`. No I/O. Keep the module under 400 lines.
+2. Create `openapi_diff.py` in `src/mattstack/parsers/` with a pure function `breaking_changes(base: dict, head: dict) -> DiffResult`. `DiffResult` has `breaking: list[Change]` and `non_breaking: int`. `Change` has `kind`, `method` (or `""`), `path`, and `detail`. No I/O. Keep the module under 400 lines.
 3. `src/mattstack/commands/openapi.py` `sync_check`: add `--breaking` (bool, default False), `--base` (str, default `origin/main`), and `--json` (bool, default False, meaningful only with `--breaking`). When `--breaking` is set:
    - Resolve the project and `schema = resolve_schema(project, schema)`.
    - Find `top = repo_toplevel(spec.parent)` and `rel = spec.relative_to(top).as_posix()`.
