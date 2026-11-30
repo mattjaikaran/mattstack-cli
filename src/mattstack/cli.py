@@ -44,6 +44,9 @@ LAZY_GROUPS: dict[str, LazyGroupSpec] = {
         "sync_app",
         "Generate the frontend client from the backend OpenAPI contract.",
     ),
+    "adr": LazyGroupSpec(
+        "mattstack.commands.adr", "adr_app", "Architecture decision records (docs/adr)."
+    ),
     "deps": LazyGroupSpec(
         "mattstack.commands.deps", "deps_app", "Check, update, and audit dependencies."
     ),
