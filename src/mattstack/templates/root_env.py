@@ -21,7 +21,7 @@ from mattstack.runtime_profiles import (
     celery_env,
     task_backend_env,
 )
-from mattstack.templates.compose_env import pgvector_image
+from mattstack.templates.compose_env import pgvector_image, replica_env_lines
 from mattstack.templates.frontend_runtime import (
     FRONTEND_PORT,
     PROD_API_SERVICE,
@@ -145,6 +145,7 @@ def generate_env_example(config: ProjectConfig, *, values: dict[str, str] | None
             if config.use_realtime:
                 lines.extend(_realtime_lines(secret))
             lines.extend(_ai_lines(config, secret))
+            lines.extend(replica_env_lines(config))
         lines.append("")
 
     if config.has_frontend:

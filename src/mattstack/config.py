@@ -170,6 +170,8 @@ class ProjectConfig:
     ai_store: AiStore = AiStore.NONE
     graph_store: GraphStore = GraphStore.CTE
     use_redis: bool = True
+    # Opt-in streaming Postgres read replica in Compose.
+    use_read_replica: bool = False
     # Opt-in PgBouncer transaction pool in front of the database (django-ninja only).
     use_pgbouncer: bool = False
     deployment: DeploymentTarget = DeploymentTarget.DOCKER
