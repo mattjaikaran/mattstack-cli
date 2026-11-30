@@ -25,6 +25,7 @@ from mattstack.templates.frontend_runtime import (
     service_origin,
 )
 from mattstack.templates.pgbouncer_service import pgbouncer_service
+from mattstack.templates.read_replica_service import replica_service
 from mattstack.templates.realtime_compose import centrifugo_service
 
 
@@ -40,6 +41,9 @@ def generate_docker_compose(config: ProjectConfig) -> str:
         if config.use_pgbouncer:
             services.append(pgbouncer_service(config))
         volumes.append("  postgres_data:")
+        if config.use_read_replica:
+            services.append(replica_service(config))
+            volumes.append("  postgres_replica_data:")
 
         if config.use_redis:
             services.append(redis_service(config, production=False))

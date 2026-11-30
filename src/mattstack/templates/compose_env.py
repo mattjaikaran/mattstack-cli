@@ -141,6 +141,14 @@ def db_service(config: ProjectConfig, *, production: bool) -> str:
     name, user, password = db_credentials(config, production=production)
     ports = "" if production else '\n    ports:\n      - "127.0.0.1:${DB_PORT:-5432}:5432"'
     restart = "\n    restart: unless-stopped" if production else ""
+    replication_env = ""
+    replication_volume = ""
+    if config.use_read_replica and not production:
+        replication_env = '\n      REPLICATION_PASSWORD: "${REPLICATION_PASSWORD:-replicator}"'
+        replication_volume = (
+            "\n      - ./docker/postgres/replica/primary-init.sh"
+            ":/docker-entrypoint-initdb.d/10-replication.sh:ro"
+        )
     # Check over TCP with the configured user and database. During first
     # boot the init scripts run against a socket-only server, so a socket
     # check reports ready before the database accepts connections.
@@ -150,14 +158,29 @@ def db_service(config: ProjectConfig, *, production: bool) -> str:
     environment:
       POSTGRES_DB: "{name}"
       POSTGRES_USER: "{user}"
-      POSTGRES_PASSWORD: "{password}"{ports}
+      POSTGRES_PASSWORD: "{password}"{replication_env}{ports}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data{replication_volume}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${{POSTGRES_USER}} -d $${{POSTGRES_DB}}"]
       interval: 5s
       timeout: 5s
       retries: 10{restart}"""
+
+
+def replica_env_lines(config: ProjectConfig) -> list[str]:
+    """Return the ``.env.example`` lines that point the backend at the replica."""
+    if not config.use_read_replica:
+        return []
+    url = (
+        "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}"
+        "@localhost:${DB_REPLICA_PORT}/${POSTGRES_DB}"
+    )
+    return [
+        "# Read replica: opt-in, start it with `docker compose --profile replica up -d db-replica`",
+        "DB_REPLICA_PORT=5433",
+        f"# DATABASE_REPLICA_URL={url}",
+    ]
 
 
 def redis_service(config: ProjectConfig, *, production: bool) -> str:

@@ -239,10 +239,14 @@ def runtime_kwargs(
     pgbouncer = backend_meta.get("pgbouncer", False)
     if not isinstance(pgbouncer, bool):
         raise ValueError(f"{prefix}.pgbouncer is '{pgbouncer}'. Set it to true or false")
+    read_replica = backend_meta.get("read_replica", False)
+    if not isinstance(read_replica, bool):
+        raise ValueError(f"{prefix}.read_replica is '{read_replica}'. Set it to true or false")
     media = backend_meta.get("media_storage", MediaStorage.LOCAL.value)
     return {
         "task_backend": task_backend,
         "use_realtime": realtime,
+        "use_read_replica": read_replica,
         "use_pgbouncer": pgbouncer,
         "media_storage": _metadata_choice(MediaStorage, f"{prefix}.media_storage", media),
         "ai_store": _metadata_choice(AiStore, f"{prefix}.ai", backend_meta.get("ai", "none")),
@@ -263,6 +267,10 @@ def apply_runtime_metadata(backend_meta: dict[str, Any], config: ProjectConfig) 
     backend_meta.pop("celery", None)
     backend_meta["task_backend"] = config.task_backend.value
     backend_meta["realtime"] = config.use_realtime
+    if config.use_read_replica:
+        backend_meta["read_replica"] = True
+    else:
+        backend_meta.pop("read_replica", None)
     if config.use_pgbouncer:
         backend_meta["pgbouncer"] = True
     else:

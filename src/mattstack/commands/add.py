@@ -266,7 +266,13 @@ def run_add(
     dry_run: bool = False,
     force: bool = False,
 ) -> None:
-    """Add a new component (frontend, backend, ios) or the pgbouncer pool."""
+    """Add a new component (frontend, backend, ios) or a database add-on."""
+    if component == "read-replica":
+        from mattstack.commands.add_read_replica import run_add_read_replica
+
+        run_add_read_replica(project_path, dry_run=dry_run, force=force)
+        return
+
     if component == "pgbouncer":
         from mattstack.commands.add_pgbouncer import run_add_pgbouncer
 
