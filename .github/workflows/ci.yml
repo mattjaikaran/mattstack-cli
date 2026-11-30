@@ -1,11 +1,11 @@
 name: CI
 
-# Manual and weekly runs use the repo runner on LXC 107
-# (ci-runner-mattstack-cli, label mattstack-cli). Manual runs can target any
-# branch, so only users with write access reach that runner. Pull requests
-# always run on ubuntu-latest: no pull_request job selects the self-hosted
-# label, so fork PR code never runs there, whatever the PR's copy of this
-# file says.
+# All jobs run on ubuntu-latest (switched 2026-11-29: the push-branch
+# mattstack-cli self-hosted label had no registered runner, so main CI sat
+# queued forever). Manual runs can target any branch, so only users with
+# write access can start them, and no job selects a self-hosted label, so
+# fork PR code never reaches a self-hosted runner, whatever the PR's copy
+# of this file says.
 on:
   pull_request:
   workflow_dispatch:
@@ -24,7 +24,7 @@ permissions:
 jobs:
   lint:
     name: Ruff lint and format
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'mattstack-cli' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -35,7 +35,7 @@ jobs:
 
   test:
     name: Pytest (${{ matrix.group }})
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'mattstack-cli' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       GIT_CONFIG_GLOBAL: /dev/null
@@ -58,7 +58,7 @@ jobs:
 
   gauntlet:
     name: Gauntlet
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'mattstack-cli' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
       GIT_CONFIG_GLOBAL: /dev/null
@@ -73,7 +73,7 @@ jobs:
 
   scaffold-smoke:
     name: Scaffold ${{ matrix.preset }}
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'mattstack-cli' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
