@@ -9,6 +9,7 @@ from pathlib import Path
 import typer
 from rich.markup import escape
 
+from mattstack.auditors.architecture import ArchitectureAuditor
 from mattstack.auditors.base import AuditConfig, AuditReport, AuditType, BaseAuditor, Severity
 from mattstack.auditors.baseline import apply_baseline, load_baseline, write_baseline
 from mattstack.auditors.dependencies import DependencyAuditor
@@ -48,6 +49,7 @@ AUDITOR_CLASSES: dict[AuditType, type[BaseAuditor]] = {
     AuditType.MIGRATIONS: MigrationsAuditor,
     AuditType.SCALE: ScaleAuditor,
     AuditType.VECTORS: VectorAuditor,
+    AuditType.ARCHITECTURE: ArchitectureAuditor,
 }
 
 
@@ -94,7 +96,8 @@ def run_audit(
                 suggestion = difflib.get_close_matches(t, [at.value for at in AuditType], n=1)
                 msg = f"Unknown audit type: '{t}'. Valid: {valid}"
                 if suggestion:
-                    msg += f". Did you mean '{suggestion[0]}'?"
+                    # Own line: the valid list already fills the console width.
+                    msg += f"\nDid you mean '{suggestion[0]}'?"
                 print_error(msg)
                 raise typer.Exit(code=1) from None
 
