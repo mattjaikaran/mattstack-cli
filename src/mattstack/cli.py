@@ -55,7 +55,6 @@ LAZY_GROUPS: dict[str, LazyGroupSpec] = {
         "mattstack.commands.todo", "todo_app", "Task SSOT: archive checked items, sync to board."
     ),
     "rules": LazyGroupSpec("mattstack.commands.rules", "rules_app", "Generate AI agent files."),
-
     "fleet": LazyGroupSpec(
         "mattstack.commands.fleet",
         "fleet_app",
