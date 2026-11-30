@@ -111,10 +111,14 @@ class ScaleAuditor(BaseAuditor):
                 )
                 break
 
+    def _scanned(self, root: Path, pattern: str) -> Iterator[Path]:
+        """Yield project files matching ``pattern``, skipping vendored and test dirs."""
+        for path in root.rglob(pattern):
+            if not SKIP_PARTS.intersection(path.relative_to(root).parts):
+                yield path
+
     def _check_schedulers(self, backend: Path) -> None:
-        for path in sorted(backend.rglob("*.py")):
-            if SKIP_PARTS.intersection(path.relative_to(backend).parts):
-                continue
+        for path in sorted(self._scanned(backend, "*.py")):
             text = path.read_text(encoding="utf-8", errors="replace")
             for number, line in _code_lines(text):
                 if SCHEDULER_IMPORT_RE.match(line) or BACKGROUND_SCHEDULER in line:
@@ -130,10 +134,10 @@ class ScaleAuditor(BaseAuditor):
                     break
 
     def _check_health_route(self, backend: Path) -> None:
-        candidates: set[Path] = set(backend.rglob("urls*.py"))
-        for api_dir in backend.rglob("api"):
+        candidates: set[Path] = set(self._scanned(backend, "urls*.py"))
+        for api_dir in self._scanned(backend, "api"):
             if api_dir.is_dir():
-                candidates.update(api_dir.rglob("*.py"))
+                candidates.update(self._scanned(api_dir, "*.py"))
         for path in candidates:
             text = path.read_text(encoding="utf-8", errors="replace")
             if "health" in text.lower():
