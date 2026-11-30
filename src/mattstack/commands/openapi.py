@@ -13,7 +13,7 @@ import shlex
 import shutil
 import subprocess  # nosec B404 # Required CLI subprocess support.
 import tempfile
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -21,6 +21,7 @@ import typer
 from rich.markup import escape
 
 from mattstack.parsers.frontend_layout import package_dependencies
+from mattstack.parsers.openapi_diff import breaking_changes
 from mattstack.parsers.openapi_spec import (
     EXACT_VERSION,
     GENERATED_DIR,
@@ -31,6 +32,7 @@ from mattstack.parsers.openapi_spec import (
 )
 from mattstack.project import ResolvedProject, resolve_project
 from mattstack.utils.console import err_console, print_error, print_info, print_success
+from mattstack.utils.git import repo_toplevel, show_file
 
 MANIFEST = ".mattstack-openapi.json"
 # Types, SDK, Zod schemas, and TanStack Query hooks; all ship inside the generator.
@@ -49,6 +51,12 @@ SchemaOption = Annotated[
 OutputOption = Annotated[
     Path, typer.Option("--output", "-o", help="Output directory, relative to the frontend")
 ]
+ProjectArgument = Annotated[Path | None, typer.Argument(help="Project root; same as --path")]
+BreakingOption = Annotated[
+    bool, typer.Option("--breaking", help="Diff the spec against --base; no generator or node")
+]
+BaseOption = Annotated[str, typer.Option("--base", help="Git ref whose spec is the base")]
+JsonOption = Annotated[bool, typer.Option("--json", help="Print the --breaking result as JSON")]
 
 
 @dataclass(frozen=True)
@@ -222,12 +230,73 @@ def sync_openapi(
         raise typer.Exit(code=1) from exc
 
 
+def _read_spec(text: str, source: str) -> dict[str, Any]:
+    """Parse one OpenAPI document, raising a copyable error on bad input."""
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{source} is not valid JSON ({exc}); export the schema again") from exc
+    if not isinstance(document, dict) or not isinstance(document.get("paths"), dict):
+        raise ValueError(f"{source} has no paths object; use an OpenAPI JSON document")
+    return document
+
+
+def _breaking_check(path: Path | None, schema: Path | None, base: str, as_json: bool) -> None:
+    """Diff the working-tree spec against ``base``; no generator and no node."""
+    try:
+        spec = resolve_schema(resolve_project(path or Path.cwd()), schema)
+        top = repo_toplevel(spec.parent)
+        rel = spec.relative_to(top).as_posix()
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        _error(str(exc))
+        raise typer.Exit(code=1) from exc
+    try:
+        text = show_file(top, base, rel)
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        _error(str(exc))
+        raise typer.Exit(code=2) from exc
+    if text is None:
+        print_info(f"no base spec at {base}; nothing to compare")
+        return
+    try:
+        result = breaking_changes(
+            _read_spec(text, f"{rel} at {base}"),
+            _read_spec(str(spec.read_text("utf-8")), str(spec)),
+        )
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
+        _error(str(exc))
+        raise typer.Exit(code=1) from exc
+    if as_json:
+        payload = {
+            "base": base,
+            "spec": rel,
+            "breaking": [asdict(change) for change in result.breaking],
+            "non_breaking": result.non_breaking,
+        }
+        typer.echo(json.dumps(payload))
+    else:
+        for change in result.breaking:
+            typer.echo(f"BREAKING {change.kind} {change.method} {change.path}: {change.detail}")
+        typer.echo(f"breaking: {len(result.breaking)}, non-breaking: {result.non_breaking}")
+    if result.breaking:
+        raise typer.Exit(code=1)
+
+
 def sync_check(
-    path: PathOption = None, schema: SchemaOption = None, output: OutputOption = GENERATED_DIR
+    project: ProjectArgument = None,
+    path: PathOption = None,
+    schema: SchemaOption = None,
+    output: OutputOption = GENERATED_DIR,
+    breaking: BreakingOption = False,
+    base: BaseOption = "origin/main",
+    as_json: JsonOption = False,
 ) -> None:
     """Regenerate into a temporary directory; exit 1 when committed output differs."""
+    if breaking:
+        _breaking_check(project or path, schema, base, as_json)
+        return
     try:
-        job = _job(path, schema, output)
+        job = _job(project or path, schema, output)
         binary = _tool(job)
         with tempfile.TemporaryDirectory(prefix="mattstack-openapi-") as temporary:
             expected = _generate(job, binary, Path(temporary) / "client")

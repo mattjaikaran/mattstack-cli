@@ -27,6 +27,30 @@ def git_available() -> bool:
     return shutil.which("git") is not None
 
 
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # nosec B603, B607 # Argv; trust git on PATH.
+        ["git", *args], cwd=repo, capture_output=True, text=True, timeout=120
+    )
+
+
+def repo_toplevel(path: Path) -> Path:
+    """Return the repository root that contains ``path``."""
+    result = _git(path, "rev-parse", "--show-toplevel")
+    if result.returncode != 0:
+        raise ValueError(f"{path} is not inside a git working tree")
+    return Path(result.stdout.strip())
+
+
+def show_file(repo: Path, ref: str, rel: str) -> str | None:
+    """Return ``rel`` at ``ref``, or None when the file does not exist there."""
+    if not ref or ref.startswith("-"):
+        raise ValueError(f"invalid git ref: {ref}")
+    if _git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").returncode != 0:
+        raise ValueError(f"git ref not found: {ref}")
+    result = _git(repo, "show", f"{ref}:{rel}")
+    return result.stdout if result.returncode == 0 else None
+
+
 def clone_repo(url: str, destination: Path, branch: str | None = None, depth: int = 1) -> bool:
     """Shallow clone the requested branch, or the repository's default branch."""
     shown = redact_repo(url)
