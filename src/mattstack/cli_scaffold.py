@@ -239,6 +239,14 @@ def audit(
         bool,
         typer.Option("--versions", help="Report tool/service versions; exit 1 on drift"),
     ] = False,
+    baseline_file: Annotated[
+        str | None,
+        typer.Option("--baseline", help="Fail only on findings missing from this baseline"),
+    ] = None,
+    write_baseline_file: Annotated[
+        str | None,
+        typer.Option("--write-baseline", help="Record current findings to this baseline file"),
+    ] = None,
 ) -> None:
     """Run static analysis on a generated project."""
     from mattstack.commands.audit import run_audit
@@ -254,6 +262,8 @@ def audit(
         min_severity=severity,
         html_output=html,
         versions=versions,
+        baseline_file=baseline_file,
+        write_baseline_file=write_baseline_file,
     )
 
 

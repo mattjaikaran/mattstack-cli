@@ -56,9 +56,12 @@ def print_report(report: AuditReport) -> None:
     )
 
 
-def print_json(report: AuditReport) -> None:
-    """Print audit findings as JSON."""
-    console.print_json(json.dumps(report.to_dict(), indent=2))
+def print_json(report: AuditReport, extra: dict[str, object] | None = None) -> None:
+    """Print audit findings as JSON, merging ``extra`` into the top-level object."""
+    payload = report.to_dict()
+    if extra:
+        payload.update(extra)
+    console.print_json(json.dumps(payload, indent=2))
 
 
 def write_todo(report: AuditReport, project_path: Path) -> Path | None:

@@ -403,6 +403,11 @@ def _gate_install() -> bool:
         # The smoke drives the console script the wheel installed.
         if Path(executable).is_file() and not _smoke_fleet(executable, work, timeout):
             return False
+        code, out = _run([executable, "audit", "--help"], timeout=timeout)
+        if code != 0 or "--baseline" not in out or "--write-baseline" not in out:
+            print(out)
+            return False
+            return False
         return _smoke_python_pin(venv / "bin" / "python", work, timeout)
 
 
