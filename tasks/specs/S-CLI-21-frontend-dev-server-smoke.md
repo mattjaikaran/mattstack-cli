@@ -11,14 +11,14 @@
 | Branch | agent/S-CLI-21 |
 | Depends on | none |
 | Conflicts with | S-CLI-17 |
-| Files owned | `scripts/smoke_frontend_dev.py` (new), `tests/test_smoke_frontend_dev_script.py` (new), `Makefile` |
+| Files owned | `scripts/smoke_frontend_dev.py` (new), `tests/test_smoke_frontend_dev_script.py` (new), `justfile` |
 | Migrations | none |
 | Runtime locks | none |
 | Human needed | none |
 | Size | M |
 | Max files | 15 |
 | Max changed lines | 800 |
-| Verification commands | `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 uv run pytest tests/test_smoke_frontend_dev_script.py -q`; `make -n smoke-frontend-dev`; `make smoke-frontend-dev ARGS="--preset starter-fullstack"`; `uv run ruff format --check src/ tests/`; `uv run ruff check src/ tests/`; `uv run mypy src/`; `uv run bandit -q -r src/ -c pyproject.toml`; `uv run python scripts/check_architecture.py`; `uv run python scripts/check_file_length.py`; `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 uv run pytest -x -q --tb=short` |
+| Verification commands | `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 uv run pytest tests/test_smoke_frontend_dev_script.py -q`; `just --dry-run smoke-frontend-dev`; `just smoke-frontend-dev --preset starter-fullstack`; `uv run ruff format --check src/ tests/`; `uv run ruff check src/ tests/`; `uv run mypy src/`; `uv run bandit -q -r src/ -c pyproject.toml`; `uv run python scripts/check_architecture.py`; `uv run python scripts/check_file_length.py`; `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 uv run pytest -x -q --tb=short` |
 | Acceptance criteria | A1; A2; A3; A4; A5 (table below) |
 
 ## Context and verified citations
@@ -32,7 +32,7 @@ Verified on `f4c5525` (2026-11-11).
 
 ## Goal and non-goals
 
-`make smoke-frontend-dev` scaffolds the frontend presets, installs their dependencies from the lockfile, starts the real dev server, and fails when the shell does not load, a route does not resolve, the log shows a router transform error, or (where a backend is scaffolded and the framework proxies `/api`) the proxy path is answered with the SPA's HTML. Non-goals: no Docker (`frontend-dev` container, `--frozen-lockfile` inside the image) and no running backend; no `make setup`; no gauntlet gate (needs network and `bun`, so it stays out of `make gauntlet-quick`); no change to generated files or generator code.
+`just smoke-frontend-dev` scaffolds the frontend presets, installs their dependencies from the lockfile, starts the real dev server, and fails when the shell does not load, a route does not resolve, the log shows a router transform error, or (where a backend is scaffolded and the framework proxies `/api`) the proxy path is answered with the SPA's HTML. Non-goals: no Docker (`frontend-dev` container, `--frozen-lockfile` inside the image) and no running backend; no `just setup`; no gauntlet gate (needs network and `bun`, so it stays out of `just gauntlet-quick`); no change to generated files or generator code.
 
 ## Implementation steps
 
@@ -42,7 +42,7 @@ Verified on `f4c5525` (2026-11-11).
 4. For each preset in a fresh temporary directory: `[sys.executable, "-m", "mattstack", "init", f"smoke-{preset}", "-p", preset, "-o", <tmp>]`, then `["bun", "install", "--frozen-lockfile"]` with `cwd=<tmp>/smoke-<preset>/frontend`; the first non-zero exit is `FAIL <preset>: <step> exited <code>` with the last 20 output lines indented, and the server is not started. Run both with the smoke_scaffold environment (`GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_COUNT=0`).
 5. Start `["bun", "run", "dev"]` in the frontend directory with `start_new_session=True`, stdout and stderr merged into a log, and always kill the whole process group (`os.killpg`) when the check ends, also on failure or timeout. Poll `GET /` until it returns 200 or `--ready-timeout` passes (`FAIL <preset>: dev server not ready after <n>s` plus the last 20 log lines).
 6. Checks after the shell loads, each reported by name on failure: `/` is 200 and its body contains `<html` (case-insensitive); `/dashboard` is 200; after both requests and a 2 s settle, the log does not contain `Error transforming route file`; when the table says proxy, `GET /api/health/` returns a body that does not contain `<html` (a proxy error status such as 500 or 504, or a real API response, both pass; the SPA shell fails). Print `PASS <preset> (<seconds>s)` when all pass. A failure in one preset does not stop the others. Return 0 when all passed, 1 otherwise.
-7. In `Makefile`, add `smoke-frontend-dev` to `.PHONY` and a target `smoke-frontend-dev: ## Boot each frontend preset's dev server and check the shell, a route and the API proxy (needs network and bun; usage: make smoke-frontend-dev ARGS="--preset starter-fullstack")` that runs `uv run python scripts/smoke_frontend_dev.py $(ARGS)`. Do not add it to `gauntlet`, `gauntlet-quick` or `scripts/gauntlet.py`.
+7. In `justfile`, add the recipe `@smoke-frontend-dev *ARGS=""` with the doc comment `Boot each frontend preset's dev server and check the shell, a route and the API proxy (needs network and bun; usage: just smoke-frontend-dev --preset starter-fullstack)` that runs `uv run python scripts/smoke_frontend_dev.py {{ARGS}}`. Do not add it to `gauntlet`, `gauntlet-quick` or `scripts/gauntlet.py`.
 8. Create `tests/test_smoke_frontend_dev_script.py` with a recording fake runner and a fake `server` (no network, no `bun`, no socket; patch the port and `bun` checks as the script exposes them). Load the script with `importlib.util.spec_from_file_location` like `tests/test_gauntlet_script.py:14-28`. Cover: all checks pass gives exit 0 and `PASS`; a log containing `Error transforming route file` fails; a proxy path answered with an HTML body fails for a proxied preset and is not requested for `simple-frontend` and `nextjs-fullstack`; a failing install skips the server and the other presets still run; an unknown preset returns 2 and runs nothing; the server handle is always closed when a check fails.
 
 Stage only the Files owned, with explicit paths. Commit subject: `feat(scripts): Add a frontend dev server smoke script`.
@@ -52,11 +52,11 @@ Stage only the Files owned, with explicit paths. Commit subject: `feat(scripts):
 | ID | Cwd | Exact command or journey step | Expected exit/status | Exact output or JSON assertion |
 |---|---|---|---|---|
 | A1 | repo root | `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 uv run pytest tests/test_smoke_frontend_dev_script.py -q` | 0 | All tests pass with fakes; no network call |
-| A2 | repo root | `make -n smoke-frontend-dev` | 0 | Prints `uv run python scripts/smoke_frontend_dev.py` |
-| A3 | repo root | `make smoke-frontend-dev ARGS="--preset starter-fullstack --preset simple-frontend"` | 0 | Output contains `PASS starter-fullstack` and `PASS simple-frontend`; afterwards no process listens on port 3000 |
+| A2 | repo root | `just --dry-run smoke-frontend-dev` | 0 | Prints `uv run python scripts/smoke_frontend_dev.py` |
+| A3 | repo root | `just smoke-frontend-dev --preset starter-fullstack --preset simple-frontend` | 0 | Output contains `PASS starter-fullstack` and `PASS simple-frontend`; afterwards no process listens on port 3000 |
 | A4 | repo root | `uv run python scripts/smoke_frontend_dev.py --preset nope` | 2 | stderr lists the valid preset names; nothing is scaffolded |
 | A5 | repo root | `grep -c smoke_frontend_dev scripts/gauntlet.py` | 1 | Prints `0`: the gauntlet does not run the smoke script |
 
 ## Stop conditions and PR evidence
 
-Stop on a wrong citation, a missing file, a needed file outside Files owned, a new dependency, or a check that fails outside your change. If A3 fails because a generated frontend fails its own check (for example a transform error or a missing proxy), report the preset, the failing check and the last log lines; do not edit generator code or templates to make it pass. If port 3000 is in use on the host, report it and stop. The PR body lists the spec ID, base and head SHA, owned files with changed-line counts, and each criterion with its observed result.
+Stop on a wrong citation, a missing file, a needed file outside Files owned, a new dependency, or a check that fails outside your change. If A3 fails because a generated frontend fails its own check (for example a transform error or a missing proxy), report the preset, the failing check and the last log lines; do not edit generator code or templates to just it pass. If port 3000 is in use on the host, report it and stop. The PR body lists the spec ID, base and head SHA, owned files with changed-line counts, and each criterion with its observed result.
