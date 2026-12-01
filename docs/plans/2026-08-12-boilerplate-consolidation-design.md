@@ -84,13 +84,13 @@ Justfile recipes:
 
 - `just up` → `docker compose up -d` (db, redis, api-dev, frontend-dev)
 - `just up-celery` → `docker compose --profile celery up -d`
-- `just up-prod` → `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`
+- `just prod-up` → `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`
 - `just logs` / `just down` with matching profile flags
 
 ### 5. Multi-env
 
 - `just up` uses `.env` (dev defaults).
-- `just up-prod` uses `--env-file .env.production`.
+- `just prod-up` uses `--env-file .env.production`.
 
 ### 6. Verification
 

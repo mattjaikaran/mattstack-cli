@@ -2,6 +2,8 @@
 
 ## Set up
 
+Install [just](https://just.systems/) (`brew install just`); the gauntlet and the pre-push hook call it.
+
 ```bash
 uv sync --extra dev
 uv run mattstack hooks install
