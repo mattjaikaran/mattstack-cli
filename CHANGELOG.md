@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The repository task runner moved from `Makefile` to `justfile`. All recipes keep their names (`just gauntlet-quick`, `just gauntlet-gate lint`, `just smoke-scaffold`, …); docs, CI, the pre-push hook and the PR template now use `just`.
+- The repository task runner moved from `Makefile` to `justfile`. Every target keeps its name except `help`, which is now `just --list` (`just gauntlet-quick`, `just gauntlet-gate lint`, `just smoke-scaffold`, …); docs, CI, the pre-push hook and the PR template now use `just`.
 
 ### Added
 
