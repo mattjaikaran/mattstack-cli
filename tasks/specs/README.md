@@ -26,7 +26,7 @@ Name each spec `S-<AREA>-<NN>-<slug>.md`. Start it with this header table:
 | Size | `S`, `M` or `L`: at most 8 files and 300 changed lines, 15 files and 800 lines, or 30 files and 2000 lines (insertions plus deletions) |
 | Max files | At most the Size limit |
 | Max changed lines | At most the Size limit, insertions plus deletions |
-| Verification commands | Commands from `Makefile` and the quick gates of `scripts/gauntlet.py` |
+| Verification commands | Commands from `justfile` and the quick gates of `scripts/gauntlet.py` |
 | Acceptance criteria | Criterion IDs, detailed in the acceptance table |
 
 Then add these sections: context and verified citations, goal and
@@ -40,7 +40,7 @@ conditions.
   `tasks/completed.md` or `tasks/specs/`.
 - Use `uv` only. Add no dependency.
 - Run the spec's Verification commands. The repository has no hosted CI;
-  these are the quick gauntlet gates (`make gauntlet-quick`), one by one:
+  these are the quick gauntlet gates (`just gauntlet-quick`), one by one:
 
   ```bash
   uv sync --locked --extra dev
