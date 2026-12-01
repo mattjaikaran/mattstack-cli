@@ -7,9 +7,9 @@ starts, serves the app, and reaches the backend, on every frontend preset. The
 backend, database, and migrations already work end to end. The frontend is the
 last broken piece.
 
-Acceptance: `mattstack init` → `make setup` → `make up` → the SPA loads at
+Acceptance: `mattstack init` → `just setup` → `just up` → the SPA loads at
 `http://localhost:3000` and reaches the API through the dev proxy.
-`make frontend-typecheck` and `make frontend-test` pass, and the `frontend-dev`
+`just frontend-typecheck` and `just frontend-test` pass, and the `frontend-dev`
 container starts.
 
 ## Router: TanStack Router is the default, and this is not a swap
@@ -169,7 +169,7 @@ Two constraints:
   Scope the fix: add **only** the `server.proxy` block to upstream's
   `vite.config.ts`. Then regenerate `vite.config.monorepo.ts` from upstream's
   file plus the proxy, so the two cannot drift.
-- **`make gauntlet` mutates the working tree.** The generated Makefile `gauntlet`
+- **`just gauntlet` mutates the working tree.** The generated `just gauntlet`
   targets run `mattstack audit --fail-if-absent` without `--no-todo`, so a gate
   writes `tasks/todo.md`. Add `--no-todo` to match the CI job.
 
@@ -178,14 +178,14 @@ Two constraints:
 Do not trust a single `vite` boot. The earlier bug survived because verification
 stopped at "vite started", and a 200 alone has the same weakness.
 
-1. `mattstack init todoapp -p starter-fullstack`, then `make setup`, `make up`.
-2. `make frontend-dev` — the page loads at `:3000`, **a route resolves without a
+1. `mattstack init todoapp -p starter-fullstack`, then `just setup`, `just up`.
+2. `just frontend-dev` — the page loads at `:3000`, **a route resolves without a
    transform error**, and a request through the proxy reaches the API with a real
    response, not a 404.
 3. Check the vite log for `Error transforming route file`.
 4. `docker compose up frontend-dev` — the container starts, proving the lockfile
    and `--frozen-lockfile` agree.
-5. `make frontend-typecheck` and `make frontend-test`.
+5. `just frontend-typecheck` and `just frontend-test`.
 6. Repeat step 1 for `starter-frontend`, an rsbuild preset, and
    `nextjs-frontend`.
 7. Run the repo gates: `uv run pytest -q`, `ruff check src/`, `mypy src/`.

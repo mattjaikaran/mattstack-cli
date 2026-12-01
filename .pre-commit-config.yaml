@@ -24,8 +24,8 @@ repos:
         files: ^(AGENTS|CLAUDE|CONTRIBUTING)\.md$
         pass_filenames: false
       - id: gauntlet-quick
-        name: make gauntlet-quick
-        entry: make gauntlet-quick
+        name: just gauntlet-quick
+        entry: just gauntlet-quick
         language: system
         always_run: true
         pass_filenames: false

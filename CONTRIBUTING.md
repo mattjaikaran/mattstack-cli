@@ -8,7 +8,7 @@ uv run mattstack hooks install
 git config --get core.hooksPath   # Must print nothing; pre-commit refuses otherwise
 ```
 
-The pre-push hook runs `make gauntlet-quick`. Read
+The pre-push hook runs `just gauntlet-quick`. Read
 [docs/architecture.md](docs/architecture.md) before you move code between layers.
 
 ## Work flow
@@ -27,7 +27,7 @@ Two tracks run at the same time:
    subject at 50 characters or fewer and wrap the body at 72. Every commit body
    names its issue: `Closes #N` when the commit finishes the issue, `Refs #N`
    otherwise.
-4. Run `make gauntlet-quick` before you push.
+4. Run `just gauntlet-quick` before you push.
 5. Open a PR with the [pull request template](.github/pull_request_template.md).
 
 ## Batch PRs
@@ -68,7 +68,7 @@ opens one PR per spec. The spec format is in
 
 ## Review process
 
-1. `make gauntlet-quick` must pass. `.github/workflows/ci.yml` runs it on every
+1. `just gauntlet-quick` must pass. `.github/workflows/ci.yml` runs it on every
    pull request, and the Verification section of the PR records the local run.
 2. `matt-reviewer` reviews every PR. Fix or answer each finding.
 3. The owner, `mattjaikaran`, approves. A PR merges only with both approvals on
@@ -77,6 +77,6 @@ opens one PR per spec. The spec format is in
 ## Tests
 
 The testing policy is in [AGENTS.md](AGENTS.md#testing-policy). The smoke
-checks outside the unit suite are `make smoke-scaffold` and
-`make smoke-frontend-dev`; both need network access. This repository has no
+checks outside the unit suite are `just smoke-scaffold` and
+`just smoke-frontend-dev`; both need network access. This repository has no
 Playwright journeys.
