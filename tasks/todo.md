@@ -18,7 +18,7 @@ components; the CLI does not invent a second copy.
   (`click.Context`, `click.Group`, `click.UsageError`). Do not import the
   private `typer._click`. Verify with the fresh-install check above on typer
   0.24.x and 0.27.x.
-- [ ] Write the manual release steps in `docs/` (or a `make release`
+- [ ] Write the manual release steps in `docs/` (or a `just release`
   target): gates, sdist and wheel build from the tag, fresh-install smoke,
   `gh release create` with both files. No workflow publishes releases, so
   0.9.0 was tagged without one.
@@ -68,7 +68,7 @@ Each item is a spec in [tasks/specs/](specs/README.md) and a GitHub issue.
   real scaffold with the `frontend-dev` container running. Update the
   prompt's "not started" note.
 - [ ] Done check: run `mattstack init -p starter-fullstack`, then
-  `make setup`, `make gauntlet`, and `mattstack sync check`. Change one
+  `just setup`, `just gauntlet`, and `mattstack sync check`. Change one
   Pydantic field and confirm `sync check` fails before `sync openapi` and
   passes after.
 
@@ -169,7 +169,7 @@ None of these exist in `src/` (checked 2026-10-06).
 ### Cross-cutting concerns for all new boilerplates
 
 - Each new boilerplate needs a generator class (inherit BaseGenerator)
-- Each needs Makefile targets added to `root_makefile.py`
+- Each needs justfile recipes added to `root_justfile.py`
 - Each needs docker-compose service definitions where applicable
 - Each needs README template additions
 - Each needs AGENTS.md template additions (no CLAUDE.md; see

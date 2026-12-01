@@ -30,9 +30,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
+      - uses: extractions/setup-just@v2
       - run: uv sync --locked --extra dev
       - run: uv run ruff format --check src/ tests/
-      - run: make lint
+      - run: just lint
 
   test:
     name: Pytest (${{ matrix.group }})
@@ -67,10 +68,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
+      - uses: extractions/setup-just@v2
       - run: uv sync --locked --extra dev
       # Pull requests run the quick gates; the scheduled and manual runs add
       # mutation testing and pip-audit.
-      - run: make gauntlet-quick
+      - run: just gauntlet-quick
 
   scaffold-smoke:
     name: Scaffold ${{ matrix.preset }}
@@ -86,4 +88,4 @@ jobs:
       - uses: extractions/setup-just@v2
       - uses: oven-sh/setup-bun@v2
       - run: uv sync --locked --extra dev
-      - run: make smoke-scaffold ARGS="--preset ${{ matrix.preset }}"
+      - run: just smoke-scaffold --preset ${{ matrix.preset }}

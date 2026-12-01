@@ -58,21 +58,21 @@ NestJS, and frontend-only presets.
 
 | # | Gate | Tool | Quick | Command |
 |---|------|------|-------|---------|
-| 1 | FORMAT | ruff format --check | yes | `make format` |
-| 2 | LINT | ruff check (50+ rules) | yes | `make lint` |
-| 3 | TYPECHECK | mypy | yes | `make typecheck` |
+| 1 | FORMAT | ruff format --check | yes | `just format` |
+| 2 | LINT | ruff check (50+ rules) | yes | `just lint` |
+| 3 | TYPECHECK | mypy | yes | `just typecheck` |
 | 4 | SECURITY | bandit | yes | — |
-| 5 | ARCH | scripts/check_architecture.py | yes | `make arch-check` |
-| 6 | FILELENGTH | scripts/check_file_length.py (400 lines) | yes | `make filelength-check` |
-| 7 | TEST | pytest + coverage | yes | `make test` |
+| 5 | ARCH | scripts/check_architecture.py | yes | `just arch-check` |
+| 6 | FILELENGTH | scripts/check_file_length.py (400 lines) | yes | `just filelength-check` |
+| 7 | TEST | pytest + coverage | yes | `just test` |
 | 8 | MUTATION | mutmut | no | — |
 | 9 | AUDIT | pip-audit | no | — |
 | 10 | INSTALL | wheel build from sdist + venv help smoke test | yes | — |
 
 ```bash
-make gauntlet-quick      # quick gates (skip mutation + audit)
-make gauntlet            # full gauntlet (all 10 gates)
-make gauntlet-gate GATE=lint  # single gate
+just gauntlet-quick      # quick gates (skip mutation + audit)
+just gauntlet            # full gauntlet (all 10 gates)
+just gauntlet-gate lint     # single gate
 ```
 
 ## Code standards

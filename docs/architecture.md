@@ -507,7 +507,7 @@ These principles guide new code. Only the layer rules are machine-checked.
   `stack_detection` and `stack` modules.
 - Core modules never import `commands/`, and no two core modules import
   each other in a cycle.
-- `scripts/check_architecture.py` enforces both rules (`make arch-check`,
+- `scripts/check_architecture.py` enforces both rules (`just arch-check`,
   gauntlet gate 5). Put CLI wiring in `commands/` and reusable logic in the
   core modules.
 
@@ -517,13 +517,13 @@ Run `uv sync --locked --extra dev` to install the development tools,
 including mypy, Bandit, and PyYAML stubs. `.github/workflows/ci.yml` runs the
 same gates: GitHub-hosted runners for pull requests, the self-hosted runner for
 manual and weekly runs. The pre-commit hook runs Ruff, and the
-pre-push hook runs `make gauntlet-quick` with the committed lockfile.
+pre-push hook runs `just gauntlet-quick` with the committed lockfile.
 
-`make smoke-scaffold` scaffolds the default presets into temporary
+`just smoke-scaffold` scaffolds the default presets into temporary
 directories, runs each generated project's `just ci`, and checks that every
 `just <recipe>` cited in an AGENTS.md resolves from the root, reporting pass
 or fail per preset. It needs network access, `just`, `uv` and `bun`, so it is
-not a gauntlet gate. Pass `ARGS="--all"` to cover every preset.
+not a gauntlet gate. Pass `--all` to cover every preset.
 
 Keep the Bandit gate blocking at every severity. Do not add global rule
 skips, a blanket baseline, or a lower severity threshold. Add an exact
@@ -601,8 +601,8 @@ instead. See the [plugin guide](plugin-guide.md).
 
 ## CLI full-gate tooling
 
-Run `uv sync --extra dev`, then `make gauntlet-quick` for blocking quick gates.
-Run `make gauntlet-gate GATE=audit` or `GATE=mutation` for full-gate tools.
+Run `uv sync --extra dev`, then `just gauntlet-quick` for blocking quick gates.
+Run `just gauntlet-gate audit` or `just gauntlet-gate mutation` for full-gate tools.
 The runner provisions pinned `pip-audit==2.10.1` and `mutmut==3.8.0` with
 `uv run --with`; it does not add runtime or development dependencies to the
 project manifest. Provisioning needs network access or a populated uv cache.

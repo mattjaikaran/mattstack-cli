@@ -22,7 +22,7 @@ environment, so a dependency break fails the gate instead of the published
 release.
 
 ```bash
-make gauntlet
+just gauntlet
 ```
 
 ## 3. Tag the release

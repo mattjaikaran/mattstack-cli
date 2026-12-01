@@ -19,5 +19,5 @@ Closes #
 
 - [ ] Size is within the spec's limits, or the CONTRIBUTING.md Sizes table when there is no spec
 - [ ] No secrets, keys, or `.env` files
-- [ ] `make gauntlet-quick` passes
+- [ ] `just gauntlet-quick` passes
 - [ ] Docs and `CHANGELOG.md` updated when behavior changed

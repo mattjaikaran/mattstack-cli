@@ -80,17 +80,17 @@ use `context: .` + `dockerfile: docker/<service>/Dockerfile`.
 ### 4. Docker profiles
 
 `docker-compose.yml` tags optional services under a `celery` profile (worker + beat).
-Makefile targets:
+Justfile recipes:
 
-- `make up` → `docker compose up -d` (db, redis, api-dev, frontend-dev)
-- `make up-celery` → `docker compose --profile celery up -d`
-- `make up-prod` → `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`
-- `make logs` / `make down` with matching profile flags
+- `just up` → `docker compose up -d` (db, redis, api-dev, frontend-dev)
+- `just up-celery` → `docker compose --profile celery up -d`
+- `just up-prod` → `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`
+- `just logs` / `just down` with matching profile flags
 
 ### 5. Multi-env
 
-- `make up` uses `.env` (dev defaults).
-- `make up-prod` uses `--env-file .env.production`.
+- `just up` uses `.env` (dev defaults).
+- `just up-prod` uses `--env-file .env.production`.
 
 ### 6. Verification
 
