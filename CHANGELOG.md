@@ -75,7 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `mattstack audit --versions` lists each tool and service version by source file and exits 1 on drift.
 - `mattstack init --ai none|pgvector|qdrant` and `--graph cte|neo4j` select the Django Ninja AI layer (pgvector image, `ai` extra, and the `ai`/`graph` Compose profiles).
 - `MATTSTACK_SOURCE_<KEY>` overrides one source repository; a local directory copies its working tree, including uncommitted changes.
-- Generated projects get a root `just gauntlet` that runs every component gate, `mattstack sync check`, and `mattstack audit --no-todo` locally.
+- Generated projects get a root `make gauntlet` that runs every component gate, `mattstack sync check`, and `mattstack audit --no-todo` locally.
 
 ### Changed
 
@@ -83,11 +83,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Load subcommand groups lazily: `mattstack --help` drops from about 237 ms to 140 ms.
 - Generated README and `.planning/PROJECT.md` name the Postgres and Valkey major versions from the backend's Compose images instead of a fixed "PostgreSQL 17" and "Redis 7".
 - Generated GitLab CI Python jobs use the pinned `ghcr.io/astral-sh/uv:<uv>-python<python>-trixie-slim` image instead of `pip install uv`.
-- This repository has no hosted CI: the pre-push hook runs `just gauntlet-quick`.
+- This repository has no hosted CI: the pre-push hook runs `make gauntlet-quick`.
 - Generated React frontends now use pinned Oxlint 1.87.0, Oxfmt 0.72.0, and React Doctor 0.9.14, with local quality scripts and frontend-scoped hooks. Next.js retains its own linter.
 - React postprocessing preserves the cloned starter UI, theme tokens, and `DESIGN.md`; obsolete ESLint/Prettier dependencies and configurations are removed.
 - Frontend lint format checks use the application's `format:check` script in both sequential and parallel runs.
-- React `just setup` formats postprocessed frontend files after installing dependencies, so fresh scaffolds pass Oxfmt checks without manual formatting.
+- React `make setup` formats postprocessed frontend files after installing dependencies, so fresh scaffolds pass Oxfmt checks without manual formatting.
 - Generated Vite public configuration now uses `VITE_AUTH_STORAGE_KEY`, `VITE_AUTH_REFRESH_STORAGE_KEY`, and `VITE_DJANGO_CSRF_COOKIE_NAME`, matching the starter's non-secret storage/cookie-name contract.
 
 ### Removed
@@ -193,7 +193,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`sync`** — API client with mutations, pagination, `ApiError`, and `--base-url`.
 - **`context`** — AI agent context generation.
 - **Parallel execution** — streaming parallel `lint` and `test`.
-- **Gauntlet** — 10-gate quality pipeline (`just gauntlet`): format, lint, typecheck, security, architecture, file-length, tests, mutation, audit, install.
+- **Gauntlet** — 10-gate quality pipeline (`make gauntlet`): format, lint, typecheck, security, architecture, file-length, tests, mutation, audit, install.
 - **Control plane** — `mattstack.yml` (emitted by `mattstack init`) drives strictness, branch protection, pluggable board/notify backends, and scope enforcement.
 - **`protect`** — enable `no-commit-to-branch`, write `CODEOWNERS`, and apply a GitHub branch-protection ruleset (required PR, reviews, `gauntlet`+`test` status checks, linear history) when `protect_main: true`.
 - **`board`** — pluggable kanban (`create`/`list`/`claim`/`transition`/`link-pr`/`sync`) with an Axis HTTP backend, a no-op backend, and Linear/Jira/Hermes stubs.
