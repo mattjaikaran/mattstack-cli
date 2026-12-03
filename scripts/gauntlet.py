@@ -309,11 +309,13 @@ def _check_agent_docs() -> bool:
 
 
 def _smoke_fleet(executable: str, work: Path, timeout: int) -> bool:
-    """Prove the installed wheel lists a fixture clone as present."""
+    """Prove the installed wheel lists clones and fails a conformance rule."""
     base = work / "fleet"
     seed = base / "seed" / "django-ninja-boilerplate"
     root = base / "root"
     origin = base / "origin.git"
+    next_seed = base / "seed" / "nextjs-starter"
+    next_origin = base / "origin-next.git"
     seed.mkdir(parents=True)
     root.mkdir()
     env = ["env", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_COUNT=0"]
@@ -337,6 +339,19 @@ def _smoke_fleet(executable: str, work: Path, timeout: int) -> bool:
     if not git(base, "clone", "-q", str(origin), str(root / seed.name)):
         return False
 
+    if not git(base, "init", "-q", "-b", "main", str(next_seed)):
+        return False
+    (next_seed / "AGENTS.md").write_text("# Agents\n", encoding="utf-8")
+    (next_seed / "CLAUDE.md").write_text("# Claude\n", encoding="utf-8")
+    if not git(next_seed, "add", "AGENTS.md", "CLAUDE.md"):
+        return False
+    if not git(next_seed, *identity, "commit", "-qm", "init"):
+        return False
+    if not git(base, "clone", "-q", "--bare", str(next_seed), str(next_origin)):
+        return False
+    if not git(base, "clone", "-q", str(next_origin), str(root / next_seed.name)):
+        return False
+
     code, out = _run([executable, "fleet", "list", "--root", str(root), "--json"], timeout=timeout)
     if code != 0:
         print(out)
@@ -354,6 +369,27 @@ def _smoke_fleet(executable: str, work: Path, timeout: int) -> bool:
         print(f"fleet list: fixture clone not reported present\n{out}")
         return False
     print("fleet list: installed wheel reports 16 rows and the fixture clone")
+
+    code, out = _run([executable, "fleet", "check", "--root", str(root), "--json"], timeout=timeout)
+    if code != 1:
+        print(f"fleet check: expected exit 1, got {code}\n{out}")
+        return False
+    try:
+        report = json.loads(out)
+    except json.JSONDecodeError:
+        print(f"fleet check: output is not JSON\n{out}")
+        return False
+    by_name = {repo.get("name"): repo for repo in report.get("repos", [])}
+    for name, expected in (
+        ("nextjs-starter", "FAIL"),
+        ("django-ninja-boilerplate", "PASS"),
+    ):
+        results = by_name.get(name, {}).get("results", {})
+        status = results.get("no-claude-md", {}).get("status")
+        if status != expected:
+            print(f"fleet check: {name} no-claude-md is {status}, want {expected}\n{out}")
+            return False
+    print("fleet check: nextjs-starter fails no-claude-md; django-ninja passes")
     return True
 
 
