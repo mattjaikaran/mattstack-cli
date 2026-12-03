@@ -89,3 +89,19 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: uv sync --locked --extra dev
       - run: just smoke-scaffold --preset ${{ matrix.preset }}
+
+  commit-subjects:
+    name: Commit subjects
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check commit subjects
+        run: |
+          for sha in $(git rev-list --no-merges "origin/${{ github.base_ref }}..HEAD"); do
+            git log -1 --format=%B "$sha" > /tmp/msg
+            python3 scripts/commit-subject-check /tmp/msg || exit 1
+          done
