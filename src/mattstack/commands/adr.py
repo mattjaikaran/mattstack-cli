@@ -101,12 +101,18 @@ def create_adr(project: Path, title: str) -> Path:
         raise ValueError(f"Title {cleaned!r} has no usable slug.")
     number = next_number(project)
     directory = adr_dir(project)
-    directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{number:04d}-{slug}.md"
-    path.write_text(
-        _TEMPLATE.format(number=number, title=cleaned, date=date.today().isoformat()),
-        encoding="utf-8",
-    )
+    text = _TEMPLATE.format(number=number, title=cleaned, date=date.today().isoformat())
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        # "x" keeps the scan-then-write race from clobbering an ADR that a
+        # concurrent run created after ``next_number`` chose the number.
+        with path.open("x", encoding="utf-8") as handle:
+            handle.write(text)
+    except FileExistsError as exc:
+        raise ValueError(f"ADR file already exists: {path}") from exc
+    except OSError as exc:
+        raise ValueError(f"Cannot write {path}: {exc.strerror or exc}") from exc
     return path
 
 
@@ -114,7 +120,7 @@ def read_adr(project: Path, number: int, path: Path) -> Adr:
     """Read the title and status of one ADR, falling back to the filename slug."""
     title: str | None = None
     status = "unknown"
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         stripped = line.strip()
         title_match = _TITLE_LINE.match(stripped)
         if title is None and title_match is not None:
