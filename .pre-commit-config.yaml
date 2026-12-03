@@ -1,6 +1,6 @@
 # Every gate runs locally; .github/workflows/ci.yml runs them again on CI.
 # Install both hook types: mattstack hooks install (or pre-commit install).
-default_install_hook_types: [pre-commit, pre-push]
+default_install_hook_types: [pre-commit, pre-push, commit-msg]
 default_stages: [pre-commit]
 repos:
   - repo: local
@@ -30,3 +30,9 @@ repos:
         always_run: true
         pass_filenames: false
         stages: [pre-push]
+      - id: commit-subjects
+        name: "commit subject: type(scope): Summary, 50 chars"
+        entry: python3 scripts/commit-subject-check
+        language: system
+        stages: [commit-msg]
+        always_run: true
