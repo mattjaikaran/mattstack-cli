@@ -217,9 +217,18 @@ class VectorAuditor(BaseAuditor):
                     f'Add an HnswIndex or IvfflatIndex with fields=["{name}"] to Meta.indexes',
                 )
                 continue
+            allowed = ", ".join(sorted(OPCLASSES))
             for index in matching:
-                if index.opclass is not None and index.opclass not in OPCLASSES:
-                    allowed = ", ".join(sorted(OPCLASSES))
+                if index.opclass is None:
+                    self.add_finding(
+                        Severity.ERROR,
+                        self._rel(path),
+                        index.line,
+                        f"index on {name} has no opclass; expected one of {allowed}",
+                        "Set opclasses to the opclass that matches the distance function",
+                    )
+                    continue
+                if index.opclass not in OPCLASSES:
                     self.add_finding(
                         Severity.ERROR,
                         self._rel(path),
@@ -227,15 +236,15 @@ class VectorAuditor(BaseAuditor):
                         f"index on {name} uses opclass {index.opclass}; expected one of {allowed}",
                         "Use the opclass that matches the distance function",
                     )
-                if index.opclass is not None:
-                    self._indexes.append(
-                        _Index(
-                            path=path,
-                            line=index.line,
-                            field=name,
-                            opclass=index.opclass,
-                        )
+                    continue
+                self._indexes.append(
+                    _Index(
+                        path=path,
+                        line=index.line,
+                        field=name,
+                        opclass=index.opclass,
                     )
+                )
 
     def _check_dimensions(
         self,
