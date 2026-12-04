@@ -390,6 +390,48 @@ def _smoke_fleet(executable: str, work: Path, timeout: int) -> bool:
             print(f"fleet check: {name} no-claude-md is {status}, want {expected}\n{out}")
             return False
     print("fleet check: nextjs-starter fails no-claude-md; django-ninja passes")
+
+    gh_fake = base / "gh"
+    gh_fake.write_text(
+        '#!/bin/sh\necho "$*" >> "$FAKE_GH_LOG"\n'
+        'if [ "$1 $2" = "issue list" ]; then printf "[]"; '
+        'else echo "https://github.com/x/issues/1"; fi\n',
+        encoding="utf-8",
+    )
+    gh_fake.chmod(0o755)
+    gh_log = base / "gh.log"
+    gh_log.write_text("", encoding="utf-8")
+    body = base / "body.md"
+    body.write_text("Smoke body\n", encoding="utf-8")
+    # _run has no env parameter, so pass the variables by prefixing with env.
+    issue_env = [
+        "env",
+        f"PATH={gh_fake.parent}:{os.environ.get('PATH', '')}",
+        f"FAKE_GH_LOG={gh_log}",
+    ]
+    code, out = _run(
+        [
+            *issue_env,
+            executable,
+            "fleet",
+            "issue",
+            "--title",
+            "Smoke title",
+            "--body-file",
+            str(body),
+            "--repos",
+            "nextjs-*",
+            "--dry-run",
+        ],
+        timeout=timeout,
+    )
+    if code != 0:
+        print(f"fleet issue: expected exit 0, got {code}\n{out}")
+        return False
+    if "issue create" in gh_log.read_text(encoding="utf-8"):
+        print(f"fleet issue: dry-run ran gh issue create\n{out}")
+        return False
+    print("fleet issue: dry-run lists open titles and creates nothing")
     return True
 
 
