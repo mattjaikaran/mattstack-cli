@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tests for commit-subject-check. Run: python3 test_commit_subject_check.py"""
+
 import importlib.machinery
 import importlib.util
 import os
-import sys
 import unittest
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,7 @@ class CommitSubjectCheck(unittest.TestCase):
         self.assertEqual(ccs.check(msg), [], msg)
 
     def bad(self, msg):
-        self.assertTrue(ccs.check(msg), "expected a problem for %r" % msg)
+        self.assertTrue(ccs.check(msg), f"expected a problem for {msg!r}")
 
     def test_valid_with_scope(self):
         self.ok("feat(hooks): Add commit subject check\n")
@@ -97,6 +97,7 @@ class CommitSubjectCheck(unittest.TestCase):
 
     def test_main_exit_codes(self):
         import tempfile
+
         with tempfile.NamedTemporaryFile("w", delete=False) as fh:
             fh.write("feat: Add thing\n")
         try:
@@ -122,6 +123,7 @@ class CommitSubjectCheck(unittest.TestCase):
 
     def test_warnings_do_not_fail_commit(self):
         import tempfile
+
         with tempfile.NamedTemporaryFile("w", delete=False) as fh:
             fh.write("feat(x): Add y\nno blank line\n")
         try:
