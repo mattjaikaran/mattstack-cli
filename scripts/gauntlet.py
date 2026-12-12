@@ -26,6 +26,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -435,6 +436,11 @@ def _smoke_fleet(executable: str, work: Path, timeout: int) -> bool:
     return True
 
 
+def _strip_ansi(text: str) -> str:
+    """Drop ANSI escape sequences so flag checks survive rich-formatted output."""
+    return re.sub(r"\x1b\[[0-9;]*m", "", text)
+
+
 def _gate_install() -> bool:
     """Gate 10: build a wheel from the sdist and smoke-test it in a fresh venv."""
     if not _check_agent_docs():
@@ -488,6 +494,15 @@ def _gate_install() -> bool:
         if code == 0 or "Did you mean" not in out:
             print(out)
             return False
+        # The flag check needs real help text, so like the fleet smoke below
+        # it runs only when the console script exists (a recorded run in
+        # tests/test_gauntlet_script.py answers every step with empty output).
+        if Path(executable).is_file():
+            code, out = _run([executable, "audit", "--help"], timeout=timeout)
+            out = _strip_ansi(out)
+            if code != 0 or "--baseline" not in out or "--write-baseline" not in out:
+                print(out)
+                return False
         # The smoke drives the console script the wheel installed (#178).
         if Path(executable).is_file() and not _smoke_fleet(executable, work, timeout):
             return False
