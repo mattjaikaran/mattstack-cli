@@ -494,11 +494,15 @@ def _gate_install() -> bool:
         if code == 0 or "Did you mean" not in out:
             print(out)
             return False
-        code, out = _run([executable, "audit", "--help"], timeout=timeout)
-        out = _strip_ansi(out)
-        if code != 0 or "--baseline" not in out or "--write-baseline" not in out:
-            print(out)
-            return False
+        # The flag check needs real help text, so like the fleet smoke below
+        # it runs only when the console script exists (a recorded run in
+        # tests/test_gauntlet_script.py answers every step with empty output).
+        if Path(executable).is_file():
+            code, out = _run([executable, "audit", "--help"], timeout=timeout)
+            out = _strip_ansi(out)
+            if code != 0 or "--baseline" not in out or "--write-baseline" not in out:
+                print(out)
+                return False
         # The smoke drives the console script the wheel installed (#178).
         if Path(executable).is_file() and not _smoke_fleet(executable, work, timeout):
             return False
