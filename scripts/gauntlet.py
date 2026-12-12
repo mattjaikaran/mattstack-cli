@@ -488,6 +488,10 @@ def _gate_install() -> bool:
         if code == 0 or "Did you mean" not in out:
             print(out)
             return False
+        code, out = _run([executable, "audit", "--help"], timeout=timeout)
+        if code != 0 or "--baseline" not in out or "--write-baseline" not in out:
+            print(out)
+            return False
         # The smoke drives the console script the wheel installed (#178).
         if Path(executable).is_file() and not _smoke_fleet(executable, work, timeout):
             return False
