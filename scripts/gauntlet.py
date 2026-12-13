@@ -494,6 +494,14 @@ def _gate_install() -> bool:
         if code == 0 or "Did you mean" not in out:
             print(out)
             return False
+        # The --breaking check needs real help text, so like the checks below
+        # it runs only when the console script exists (a recorded run in
+        # tests/test_gauntlet_script.py answers every step with empty output).
+        if Path(executable).is_file():
+            code, out = _run([executable, "sync", "check", "--help"], timeout=timeout)
+            if code != 0 or "--breaking" not in out:
+                print(out)
+                return False
         # The flag check needs real help text, so like the fleet smoke below
         # it runs only when the console script exists (a recorded run in
         # tests/test_gauntlet_script.py answers every step with empty output).
