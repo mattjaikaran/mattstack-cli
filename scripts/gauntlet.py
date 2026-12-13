@@ -499,6 +499,7 @@ def _gate_install() -> bool:
         # tests/test_gauntlet_script.py answers every step with empty output).
         if Path(executable).is_file():
             code, out = _run([executable, "sync", "check", "--help"], timeout=timeout)
+            out = _strip_ansi(out)
             if code != 0 or "--breaking" not in out:
                 print(out)
                 return False
