@@ -35,8 +35,8 @@ Citations were read at base commit `e89fac4`. `src/` and `scripts/` have not cha
 - `src/mattstack/auditors/types.py:37` already reads `project.frontend_dir / "package.json"`. Reuse that pattern.
 
 **Boilerplate gate files (origin/main of django-ninja-boilerplate):**
-- `justfile:451` `check-arch:`; `:452` runs `scripts/check_architecture.py`. The script exists.
-- `.pre-commit-config.yaml:186` wires `check_architecture`.
+- Its `justfile`, line 451, `check-arch:`; line 452 runs `scripts/check_architecture.py`. The script exists. (Lines of the boilerplate file, not of this repo.)
+- Its `.pre-commit-config.yaml`, line 186, wires `check_architecture`. (A line of the boilerplate file, not of this repo.)
 
 **Generated monorepo (`uv run mattstack init proj --preset starter-fullstack -o "$TMP"` at `e89fac4`, checked 2026-11-25):**
 - `backend/` has no `justfile`, `Makefile` or `.pre-commit-config.yaml`; consolidation moves component recipes to the root.
