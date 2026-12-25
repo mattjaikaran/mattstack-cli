@@ -115,5 +115,5 @@ a claimed spec. The claim is the push that creates `agent/<Spec ID>`.
 | [S-CLI-39](S-CLI-39-health-qdrant-neo4j.md) `mattstack health` checks Qdrant and Neo4j, and respects compose profiles | READY | none | S-CLI-20 |
 | [S-CLI-40](S-CLI-40-audit-baseline.md) `audit --baseline` records findings and fails only on new ones | READY | none | S-CLI-18, S-CLI-23, S-CLI-41, S-CLI-26, S-CLI-27, S-CLI-28, S-CLI-29, S-CLI-33, S-CLI-36, S-CLI-38, S-CLI-42 |
 | [S-CLI-41](S-CLI-41-sync-check-breaking.md) `sync check --breaking` diffs the OpenAPI spec against a base ref | READY | none | S-CLI-18, S-CLI-23, S-CLI-40, S-CLI-26, S-CLI-27, S-CLI-28 |
-| [S-CLI-42](S-CLI-42-architecture-contracts.md) Architecture contracts in generated projects (`audit --type architecture`) | READY | S-CLI-29 | S-CLI-29, S-CLI-33, S-CLI-38, S-CLI-40 |
+| [S-CLI-42](S-CLI-42-architecture-contracts.md) Architecture contracts in generated projects (`audit --type architecture`) | DONE | S-CLI-29 | S-CLI-29, S-CLI-33, S-CLI-38, S-CLI-40 |
 | [S-CLI-43](S-CLI-43-adr-new-list.md) `mattstack adr new` and `mattstack adr list` | READY | none | S-CLI-11, S-CLI-13, S-CLI-24, S-CLI-26 |

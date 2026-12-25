@@ -5,7 +5,7 @@
 | Spec ID | S-CLI-42 |
 | Backlog item | GitHub issue #151; `docs/plans/2026-11-25-roadmap.md` (Theme 2) |
 | Role | coding |
-| Status | READY |
+| Status | DONE |
 | Assigned executor | agent-run |
 | Base commit | e89fac4 |
 | Branch | agent/S-CLI-42 |
