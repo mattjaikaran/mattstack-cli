@@ -6,11 +6,7 @@ default:
 
 # Install dependencies
 setup:
-    uv sync
-
-# Install in editable mode
-dev:
-    uv pip install -e ".[dev]"
+    uv sync --locked --extra dev
 
 # Run tests
 test:
