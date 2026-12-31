@@ -41,8 +41,8 @@ Each item is a spec in [tasks/specs/](specs/README.md) and a GitHub issue.
 - [ ] Vector and graph: S-CLI-36 AGE + pgvector image, S-CLI-37 `generate
   embedding`, S-CLI-38 `audit --type vectors`, S-CLI-39 Qdrant/Neo4j health.
 - [ ] Standards: S-CLI-40 `audit --baseline`, S-CLI-41 `sync check
-  --breaking`, S-CLI-43 `adr`; S-CLI-42 architecture contracts is READY
-  (decided in #157).
+  --breaking`, S-CLI-43 `adr`; S-CLI-42 architecture contracts is DONE
+  (decided in #157, shipped with `audit --type architecture`).
 - [ ] Gauntlet candidates: when Gauntlet ships, move the migrations,
   vectors, scale, and OpenAPI breaking-change checks there instead of
   keeping a third copy.
